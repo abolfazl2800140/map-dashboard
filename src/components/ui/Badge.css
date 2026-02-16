@@ -1,0 +1,108 @@
+/* ==================== Badge Component ==================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+/* === Sizes === */
+
+.badge-sm {
+  height: 20px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+}
+
+.badge-md {
+  height: 24px;
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.badge-lg {
+  height: 28px;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-base);
+}
+
+/* === Variants === */
+
+.badge-default {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+}
+
+.badge-primary {
+  background: var(--accent-primary);
+  color: var(--text-inverse);
+}
+
+.badge-success {
+  background: var(--color-success);
+  color: var(--text-inverse);
+}
+
+.badge-warning {
+  background: var(--color-warning);
+  color: var(--color-neutral-900);
+}
+
+.badge-danger {
+  background: var(--color-danger);
+  color: var(--text-inverse);
+}
+
+.badge-info {
+  background: var(--color-info);
+  color: var(--text-inverse);
+}
+
+/* === Icon === */
+
+.badge-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-icon svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* === Dot Indicator === */
+
+.badge-dot .badge-dot-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-pulse .badge-dot-indicator {
+  animation: badgePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes badgePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+}
+
+/* === Hover Effect === */
+
+.badge:hover {
+  transform: scale(1.05);
+}

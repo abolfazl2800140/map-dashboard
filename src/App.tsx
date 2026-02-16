@@ -1,13 +1,19 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import type { NewsItem, FilterState } from './types/news';
-import { mockNews, generateMockNews } from './data/mockNews';
+import React, {
+  useState,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+} from "react";
+import type { NewsItem, FilterState } from "./types/news";
+import { fetchNews } from "./services/newsApi";
 
-import NewsSidebar from './components/NewsSidebar';
-import FilterPanel from './components/FilterPanel';
-import StatsBar from './components/StatsBar';
-import NewsMap from './components/NewsMap';
+import NewsSidebar from "./components/NewsSidebar";
+import FilterPanel from "./components/FilterPanel";
+import StatsBar from "./components/StatsBar";
+import NewsMap from "./components/NewsMap";
 
-import './App.css';
+import "./App.css";
 
 interface MapBounds {
   north: number;
@@ -17,28 +23,64 @@ interface MapBounds {
 }
 
 function App() {
-  const [news, setNews] = useState<NewsItem[]>(mockNews);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [highlightedNews, setHighlightedNews] = useState<NewsItem[] | null>(
+    null,
+  );
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [timeFilter, setTimeFilter] = useState(0); // ساعت‌های قبل
-  const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
   const [filters, setFilters] = useState<FilterState>({
     sentiment: [],
-    alertCategory: [],
     source: [],
     topic: [],
-    searchQuery: '',
+    searchQuery: "",
     showHeatmap: false,
-    showCluster: false,
+    showCluster: true,
     dateRange: { start: null, end: null },
   });
 
-  // Simulate live updates
+  // Fetch news from API
   useEffect(() => {
-    const interval = setInterval(() => {
-      const newNews = generateMockNews(1)[0];
-      setNews((prev) => [newNews, ...prev.slice(0, 199)]);
-    }, 15000);
-    return () => clearInterval(interval);
+    const loadNews = async () => {
+      try {
+        setLoading(true);
+        const result = await fetchNews({ limit: 1000 }); // Get all news for map
+        setNews(result.news);
+        setError(null);
+      } catch (err) {
+        setError("خطا در دریافت اخبار از سرور");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadNews();
+  }, []);
+
+  // Check for highlighted news from Rules page
+  useEffect(() => {
+    const stored = sessionStorage.getItem("mapHighlightNews");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        // Convert timestamp strings back to Date objects
+        const newsWithDates = parsed.map((n: any) => ({
+          ...n,
+          timestamp: new Date(n.timestamp),
+        }));
+        setHighlightedNews(newsWithDates);
+        sessionStorage.removeItem("mapHighlightNews");
+      } catch {
+        sessionStorage.removeItem("mapHighlightNews");
+      }
+    }
+  }, []);
+
+  // Clear highlighted news
+  const clearHighlightedNews = useCallback(() => {
+    setHighlightedNews(null);
   }, []);
 
   // Filter news based on all criteria including time
@@ -46,21 +88,36 @@ function App() {
     const now = new Date();
 
     return news.filter((item) => {
-      // فیلتر زمانی
+      // فیلتر زمانی با TimeMachine
       if (timeFilter > 0) {
-        const hoursAgo = (now.getTime() - item.timestamp.getTime()) / (1000 * 60 * 60);
+        const hoursAgo =
+          (now.getTime() - item.timestamp.getTime()) / (1000 * 60 * 60);
         // نمایش اخبار از timeFilter ساعت پیش تا الان
         if (hoursAgo > timeFilter) {
           return false;
         }
       }
 
-      if (filters.sentiment.length > 0 && !filters.sentiment.includes(item.sentiment)) {
-        return false;
+      // فیلتر بازه زمانی از DateTimePicker
+      if (filters.dateRange.start || filters.dateRange.end) {
+        const itemTime = item.timestamp.getTime();
+        if (
+          filters.dateRange.start &&
+          itemTime < filters.dateRange.start.getTime()
+        ) {
+          return false;
+        }
+        if (
+          filters.dateRange.end &&
+          itemTime > filters.dateRange.end.getTime()
+        ) {
+          return false;
+        }
       }
+
       if (
-        filters.alertCategory.length > 0 &&
-        !filters.alertCategory.includes(item.alertCategory)
+        filters.sentiment.length > 0 &&
+        !filters.sentiment.includes(item.sentiment)
       ) {
         return false;
       }
@@ -91,25 +148,48 @@ function App() {
     setTimeFilter(hoursAgo);
   }, []);
 
+  // Use ref for mapBounds to avoid re-renders
+  const mapBoundsRef = useRef<MapBounds | null>(null);
+  const [sidebarUpdateTrigger, setSidebarUpdateTrigger] = useState(0);
+  const boundsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleBoundsChange = useCallback((bounds: MapBounds) => {
-    setMapBounds(bounds);
+    mapBoundsRef.current = bounds;
+
+    // Debounce sidebar update - wait 500ms after last move
+    if (boundsTimeoutRef.current) {
+      clearTimeout(boundsTimeoutRef.current);
+    }
+    boundsTimeoutRef.current = setTimeout(() => {
+      setSidebarUpdateTrigger((prev) => prev + 1);
+    }, 500);
   }, []);
 
   // فیلتر اخبار بر اساس viewport نقشه برای sidebar
   const visibleNews = useMemo(() => {
-    if (!mapBounds) return filteredNews;
-    
+    // If we have highlighted news from rules, show only those
+    if (highlightedNews) return highlightedNews;
+
+    const bounds = mapBoundsRef.current;
+    if (!bounds) return filteredNews;
+
     return filteredNews.filter((item) => {
       if (!item.location) return false;
       const { lat, lng } = item.location;
       return (
-        lat >= mapBounds.south &&
-        lat <= mapBounds.north &&
-        lng >= mapBounds.west &&
-        lng <= mapBounds.east
+        lat >= bounds.south &&
+        lat <= bounds.north &&
+        lng >= bounds.west &&
+        lng <= bounds.east
       );
     });
-  }, [filteredNews, mapBounds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredNews, highlightedNews, sidebarUpdateTrigger]);
+
+  // News to show on map
+  const mapNews = useMemo(() => {
+    return highlightedNews || filteredNews;
+  }, [highlightedNews, filteredNews]);
 
   return (
     <div className="app">
@@ -119,7 +199,7 @@ function App() {
             <span className="logo-icon">📡</span>
             <h1>دیده‌بان خبری</h1>
           </div>
-          <StatsBar news={filteredNews} />
+          <StatsBar news={mapNews} />
         </div>
       </header>
 
@@ -127,9 +207,28 @@ function App() {
         <FilterPanel filters={filters} onFilterChange={setFilters} />
 
         <div className="map-container">
-          <NewsMap 
-            news={filteredNews} 
-            onNewsClick={handleNewsClick} 
+          {loading && (
+            <div className="loading-overlay">
+              <div className="loading-spinner"></div>
+              <span>در حال دریافت اخبار...</span>
+            </div>
+          )}
+          {error && (
+            <div className="error-overlay">
+              <span>⚠️ {error}</span>
+            </div>
+          )}
+          {highlightedNews && (
+            <div className="highlighted-news-banner">
+              <span>🎯 نمایش {highlightedNews.length} خبر مرتبط با قانون</span>
+              <button onClick={clearHighlightedNews}>
+                بازگشت به همه اخبار
+              </button>
+            </div>
+          )}
+          <NewsMap
+            news={mapNews}
+            onNewsClick={handleNewsClick}
             onTimeChange={handleTimeChange}
             onBoundsChange={handleBoundsChange}
             showHeatmap={filters.showHeatmap}
@@ -140,7 +239,7 @@ function App() {
         <NewsSidebar
           news={visibleNews}
           onNewsClick={handleNewsClick}
-          totalCount={filteredNews.length}
+          totalCount={mapNews.length}
           selectedNews={selectedNews}
           onCloseSelected={() => setSelectedNews(null)}
         />

@@ -1,0 +1,172 @@
+/* ==================== News List Sidebar Filters ==================== */
+
+.news-list-sidebar {
+  width: var(--filter-panel-width);
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-default);
+  padding: var(--space-5);
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+/* === Header === */
+.sidebar-filter-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sidebar-filter-header svg {
+  color: var(--accent-primary);
+}
+
+.sidebar-filter-header h2 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+/* === Search === */
+.sidebar-filter-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+  transition: all var(--transition-fast);
+}
+
+.sidebar-filter-search:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(1, 135, 144, 0.1);
+}
+
+.sidebar-filter-search svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.sidebar-filter-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  outline: none;
+}
+
+.sidebar-filter-search input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* === Filter Section === */
+.sidebar-filter-section {
+  margin-bottom: var(--space-5);
+}
+
+.sidebar-filter-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.sidebar-filter-section-header svg {
+  color: var(--accent-secondary);
+}
+
+/* === Filter Chips === */
+.sidebar-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.sidebar-filter-chip {
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.sidebar-filter-chip:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.sidebar-filter-chip.active {
+  background: var(--chip-color, var(--accent-primary));
+  color: var(--text-inverse);
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+/* === Reset Button === */
+.sidebar-reset-filters {
+  width: 100%;
+  padding: var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-top: var(--space-3);
+}
+
+.sidebar-reset-filters:hover {
+  background: var(--color-danger);
+  color: var(--text-inverse);
+}
+
+/* === Scrollbar === */
+.news-list-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.news-list-sidebar::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+.news-list-sidebar::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 3px;
+}
+
+.news-list-sidebar::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+/* === Responsive === */
+@media (max-width: 1100px) {
+  .news-list-sidebar {
+    width: 250px;
+  }
+}
+
+@media (max-width: 768px) {
+  .news-list-sidebar {
+    width: 100%;
+    max-height: 300px;
+    border-left: none;
+    border-bottom: 1px solid var(--border-default);
+  }
+}

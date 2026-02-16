@@ -1,35 +1,59 @@
-export type Sentiment = 'positive' | 'negative' | 'neutral';
+export type Sentiment = "positive" | "negative" | "neutral";
 
-export type AlertCategory = 
-  | 'breaking' 
-  | 'urgent' 
-  | 'important' 
-  | 'normal' 
-  | 'low';
+export type NewsSource =
+  | "twitter"
+  | "telegram"
+  | "instagram"
+  | "facebook"
+  | "news_agency"
+  | "rss";
 
-export type NewsSource = 
-  | 'twitter' 
-  | 'telegram' 
-  | 'instagram' 
-  | 'facebook' 
-  | 'news_agency';
+export type NewsTopic =
+  | "politics"
+  | "economy"
+  | "sports"
+  | "technology"
+  | "health"
+  | "environment"
+  | "culture"
+  | "accident"
+  | "social"
+  | string; // Allow custom topics
 
-export type NewsTopic = 
-  | 'politics' 
-  | 'economy' 
-  | 'sports' 
-  | 'technology' 
-  | 'health' 
-  | 'environment' 
-  | 'culture' 
-  | 'accident' 
-  | 'social';
+// Default system topics
+export const DefaultNewsTopics: string[] = [
+  "politics",
+  "economy",
+  "sports",
+  "technology",
+  "health",
+  "environment",
+  "culture",
+  "accident",
+  "social",
+];
 
 // Re-export types as values for runtime use
-export const AlertCategories: AlertCategory[] = ['breaking', 'urgent', 'important', 'normal', 'low'];
-export const Sentiments: Sentiment[] = ['positive', 'negative', 'neutral'];
-export const NewsSources: NewsSource[] = ['twitter', 'telegram', 'instagram', 'facebook', 'news_agency'];
-export const NewsTopics: NewsTopic[] = ['politics', 'economy', 'sports', 'technology', 'health', 'environment', 'culture', 'accident', 'social'];
+export const Sentiments: Sentiment[] = ["positive", "negative", "neutral"];
+export const NewsSources: NewsSource[] = [
+  "twitter",
+  "telegram",
+  "instagram",
+  "facebook",
+  "news_agency",
+  "rss",
+];
+// NewsTopics is now dynamic and loaded from user preferences
+export const NewsTopics: NewsTopic[] = DefaultNewsTopics;
+
+// User custom topic
+export interface UserTopic {
+  id: string;
+  name: string;
+  label: string;
+  color?: string;
+  createdAt: Date;
+}
 
 export interface NewsItem {
   id: string;
@@ -38,7 +62,6 @@ export interface NewsItem {
   source: NewsSource;
   channel: string; // e.g. @test, @news_channel
   sentiment: Sentiment;
-  alertCategory: AlertCategory;
   topic: NewsTopic;
   image: string;
   location: {
@@ -46,15 +69,17 @@ export interface NewsItem {
     lng: number;
     name: string;
     city: string;
+
     country: string;
   };
   timestamp: Date;
   engagement: number;
+  matchReason?: string; // دلیل تطابق با قانون
+  url?: string; // لینک منبع خبر
 }
 
 export interface FilterState {
   sentiment: Sentiment[];
-  alertCategory: AlertCategory[];
   source: NewsSource[];
   topic: NewsTopic[];
   searchQuery: string;
@@ -74,20 +99,25 @@ export interface MapBounds {
 }
 
 // User Tags
-export type UserTag = 
-  | 'important'
-  | 'follow_up'
-  | 'verified'
-  | 'needs_review'
-  | 'archived';
+export type UserTag =
+  | "important"
+  | "follow_up"
+  | "verified"
+  | "needs_review"
+  | "archived";
 
-export const UserTags: UserTag[] = ['important', 'follow_up', 'verified', 'needs_review', 'archived'];
+export const UserTags: UserTag[] = [
+  "important",
+  "follow_up",
+  "verified",
+  "needs_review",
+  "archived",
+];
 
 // User edits for a news item
 export interface UserNewsEdit {
   newsId: string;
   sentiment?: Sentiment;
-  alertCategory?: AlertCategory;
   topic?: NewsTopic;
   tags?: UserTag[];
   keywords?: string[];
@@ -100,23 +130,35 @@ export interface UserNewsEdit {
 
 // ==================== هشدارهای خبری ====================
 
-export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type AlertSeverity = "critical" | "high" | "medium" | "low";
 
-export type AlertType = 
-  | 'political'      // سیاسی
-  | 'national_security' // امنیت ملی
-  | 'military'       // نظامی
-  | 'economic'       // اقتصادی
-  | 'social'         // اجتماعی
-  | 'cyber'          // سایبری
-  | 'environmental'  // زیست‌محیطی
-  | 'health'         // بهداشتی
-  | 'terrorism';     // تروریستی
+export type AlertType =
+  | "political" // سیاسی
+  | "national_security" // امنیت ملی
+  | "military" // نظامی
+  | "economic" // اقتصادی
+  | "social" // اجتماعی
+  | "cyber" // سایبری
+  | "environmental" // زیست‌محیطی
+  | "health" // بهداشتی
+  | "terrorism"; // تروریستی
 
-export const AlertSeverities: AlertSeverity[] = ['critical', 'high', 'medium', 'low'];
+export const AlertSeverities: AlertSeverity[] = [
+  "critical",
+  "high",
+  "medium",
+  "low",
+];
 export const AlertTypes: AlertType[] = [
-  'political', 'national_security', 'military', 'economic', 
-  'social', 'cyber', 'environmental', 'health', 'terrorism'
+  "political",
+  "national_security",
+  "military",
+  "economic",
+  "social",
+  "cyber",
+  "environmental",
+  "health",
+  "terrorism",
 ];
 
 export interface NewsAlert {
@@ -140,11 +182,11 @@ export interface NewsAlert {
 
 // ==================== چت‌بات ====================
 
-export type ChatMode = 'internal' | 'web_search' | 'news_link';
+export type ChatMode = "internal" | "web_search" | "news_link";
 
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
   timestamp: Date;
   mode: ChatMode;
@@ -161,13 +203,17 @@ export interface ChatSession {
 
 // ==================== صحت‌سنجی اخبار ====================
 
-export type VerificationStatus = 'pending' | 'analyzing' | 'completed' | 'failed';
+export type VerificationStatus =
+  | "pending"
+  | "analyzing"
+  | "completed"
+  | "failed";
 
 export interface VerificationStep {
   id: string;
   title: string;
   description: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: "pending" | "running" | "completed" | "failed";
   result?: string;
   timestamp?: Date;
 }
@@ -180,7 +226,7 @@ export interface NewsVerification {
   progress: number; // 0-100
   steps: VerificationStep[];
   finalScore?: number; // 0-100 درصد صحت
-  verdict?: 'true' | 'false' | 'partially_true' | 'unverifiable';
+  verdict?: "true" | "false" | "partially_true" | "unverifiable";
   summary?: string;
   sources?: string[];
   createdAt: Date;
@@ -192,7 +238,12 @@ export interface NewsVerification {
 export interface ReportData {
   alertsByType: Record<AlertType, number>;
   alertsBySeverity: Record<AlertSeverity, number>;
-  sentimentTrend: { date: string; positive: number; negative: number; neutral: number }[];
+  sentimentTrend: {
+    date: string;
+    positive: number;
+    negative: number;
+    neutral: number;
+  }[];
   topLocations: { name: string; count: number }[];
   sourceDistribution: Record<NewsSource, number>;
   topicDistribution: Record<NewsTopic, number>;
@@ -200,7 +251,7 @@ export interface ReportData {
 
 // ==================== پروفایل کاربر ====================
 
-export type SourceCategory = 'internal' | 'external';
+export type SourceCategory = "internal" | "external";
 
 export interface UserSource {
   id: string;

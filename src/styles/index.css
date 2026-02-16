@@ -1,0 +1,15 @@
+/* ==================== Main Styles Entry Point ==================== */
+
+/* Design System */
+@import "./variables.css";
+@import "./animations.css";
+@import "./typography.css";
+
+/* UI Components */
+@import "../components/ui/Button.css";
+@import "../components/ui/Card.css";
+@import "../components/ui/Badge.css";
+@import "../components/ui/Modal.css";
+@import "../components/ui/Spinner.css";
+@import "../components/ui/EmptyState.css";
+@import "../components/ui/FilterChip.css";

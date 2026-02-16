@@ -1,7 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from "react";
 import {
-  ArrowRight,
   MessageSquare,
   Send,
   BookOpen,
@@ -12,23 +10,23 @@ import {
   User,
   Trash2,
   Plus,
-} from 'lucide-react';
-import type { ChatMessage, ChatMode, ChatSession } from '../types/news';
-import { chatModeLabels, chatModeIcons } from '../utils/helpers';
+} from "lucide-react";
+import type { ChatMessage, ChatMode, ChatSession } from "../types/news";
+import { chatModeLabels, chatModeIcons } from "../utils/helpers";
 
 const ChatbotPage: React.FC = () => {
-  const [activeMode, setActiveMode] = useState<ChatMode>('internal');
+  const [activeMode, setActiveMode] = useState<ChatMode>("internal");
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState('');
-  const [newsLinkInput, setNewsLinkInput] = useState('');
+  const [inputValue, setInputValue] = useState("");
+  const [newsLinkInput, setNewsLinkInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const activeSession = sessions.find((s) => s.id === activeSessionId);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -57,7 +55,7 @@ const ChatbotPage: React.FC = () => {
         mode: activeMode,
         messages: [],
         createdAt: new Date(),
-        title: inputValue.slice(0, 30) + (inputValue.length > 30 ? '...' : ''),
+        title: inputValue.slice(0, 30) + (inputValue.length > 30 ? "..." : ""),
       };
       setSessions([newSession, ...sessions]);
       setActiveSessionId(newSession.id);
@@ -66,7 +64,7 @@ const ChatbotPage: React.FC = () => {
 
     const userMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
-      role: 'user',
+      role: "user",
       content: inputValue,
       timestamp: new Date(),
       mode: activeMode,
@@ -74,11 +72,13 @@ const ChatbotPage: React.FC = () => {
 
     setSessions((prev) =>
       prev.map((s) =>
-        s.id === currentSession!.id ? { ...s, messages: [...s.messages, userMessage] } : s
+        s.id === currentSession!.id
+          ? { ...s, messages: [...s.messages, userMessage] }
+          : s
       )
     );
 
-    setInputValue('');
+    setInputValue("");
     setIsLoading(true);
 
     // Simulate AI response
@@ -91,16 +91,21 @@ const ChatbotPage: React.FC = () => {
 
       const assistantMessage: ChatMessage = {
         id: `msg-${Date.now()}`,
-        role: 'assistant',
+        role: "assistant",
         content: responses[activeMode],
         timestamp: new Date(),
         mode: activeMode,
-        sources: activeMode === 'web_search' ? ['BBC فارسی', 'رویترز', 'ایرنا'] : undefined,
+        sources:
+          activeMode === "web_search"
+            ? ["BBC فارسی", "رویترز", "ایرنا"]
+            : undefined,
       };
 
       setSessions((prev) =>
         prev.map((s) =>
-          s.id === currentSession!.id ? { ...s, messages: [...s.messages, assistantMessage] } : s
+          s.id === currentSession!.id
+            ? { ...s, messages: [...s.messages, assistantMessage] }
+            : s
         )
       );
       setIsLoading(false);
@@ -108,7 +113,7 @@ const ChatbotPage: React.FC = () => {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
     }
@@ -130,10 +135,6 @@ const ChatbotPage: React.FC = () => {
   return (
     <div className="chatbot-page">
       <header className="chatbot-header">
-        <Link to="/" className="back-link">
-          <ArrowRight size={20} />
-          بازگشت به نقشه
-        </Link>
         <h1>
           <MessageSquare size={24} />
           چت‌بات هوشمند
@@ -150,16 +151,18 @@ const ChatbotPage: React.FC = () => {
 
           <div className="mode-selector">
             <h3>حالت چت‌بات</h3>
-            {(['internal', 'web_search', 'news_link'] as ChatMode[]).map((mode) => (
-              <button
-                key={mode}
-                className={`mode-btn ${activeMode === mode ? 'active' : ''}`}
-                onClick={() => setActiveMode(mode)}
-              >
-                {modeIcons[mode]}
-                <span>{chatModeLabels[mode]}</span>
-              </button>
-            ))}
+            {(["internal", "web_search", "news_link"] as ChatMode[]).map(
+              (mode) => (
+                <button
+                  key={mode}
+                  className={`mode-btn ${activeMode === mode ? "active" : ""}`}
+                  onClick={() => setActiveMode(mode)}
+                >
+                  {modeIcons[mode]}
+                  <span>{chatModeLabels[mode]}</span>
+                </button>
+              )
+            )}
           </div>
 
           <div className="sessions-list">
@@ -170,11 +173,15 @@ const ChatbotPage: React.FC = () => {
               sessions.map((session) => (
                 <div
                   key={session.id}
-                  className={`session-item ${activeSessionId === session.id ? 'active' : ''}`}
+                  className={`session-item ${
+                    activeSessionId === session.id ? "active" : ""
+                  }`}
                   onClick={() => setActiveSessionId(session.id)}
                 >
                   <div className="session-info">
-                    <span className="session-icon">{chatModeIcons[session.mode]}</span>
+                    <span className="session-icon">
+                      {chatModeIcons[session.mode]}
+                    </span>
                     <span className="session-title">{session.title}</span>
                   </div>
                   <button
@@ -195,7 +202,7 @@ const ChatbotPage: React.FC = () => {
         {/* Main Chat Area */}
         <main className="chat-main">
           {/* Mode Info */}
-          {activeMode === 'news_link' && (
+          {activeMode === "news_link" && (
             <div className="news-link-input-container">
               <label>لینک خبر را وارد کنید:</label>
               <div className="news-link-input">
@@ -209,7 +216,7 @@ const ChatbotPage: React.FC = () => {
                   onClick={() => {
                     if (newsLinkInput) {
                       setInputValue(`تحلیل این خبر: ${newsLinkInput}`);
-                      setNewsLinkInput('');
+                      setNewsLinkInput("");
                     }
                   }}
                   disabled={!newsLinkInput}
@@ -227,19 +234,23 @@ const ChatbotPage: React.FC = () => {
                 <div className="empty-icon">{modeIcons[activeMode]}</div>
                 <h2>{chatModeLabels[activeMode]}</h2>
                 <p>
-                  {activeMode === 'internal' &&
-                    'سوالات خود را درباره اسناد و منابع داخلی بپرسید.'}
-                  {activeMode === 'web_search' &&
-                    'با استفاده از جستجوی وب، اطلاعات به‌روز دریافت کنید.'}
-                  {activeMode === 'news_link' &&
-                    'لینک یک خبر را وارد کنید تا تحلیل شود.'}
+                  {activeMode === "internal" &&
+                    "سوالات خود را درباره اسناد و منابع داخلی بپرسید."}
+                  {activeMode === "web_search" &&
+                    "با استفاده از جستجوی وب، اطلاعات به‌روز دریافت کنید."}
+                  {activeMode === "news_link" &&
+                    "لینک یک خبر را وارد کنید تا تحلیل شود."}
                 </p>
               </div>
             ) : (
               activeSession.messages.map((message) => (
                 <div key={message.id} className={`message ${message.role}`}>
                   <div className="message-avatar">
-                    {message.role === 'user' ? <User size={20} /> : <Bot size={20} />}
+                    {message.role === "user" ? (
+                      <User size={20} />
+                    ) : (
+                      <Bot size={20} />
+                    )}
                   </div>
                   <div className="message-content">
                     <p>{message.content}</p>
@@ -254,9 +265,9 @@ const ChatbotPage: React.FC = () => {
                       </div>
                     )}
                     <span className="message-time">
-                      {message.timestamp.toLocaleTimeString('fa-IR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
+                      {message.timestamp.toLocaleTimeString("fa-IR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
                       })}
                     </span>
                   </div>

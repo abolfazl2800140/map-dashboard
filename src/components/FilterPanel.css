@@ -1,0 +1,251 @@
+/* ==================== Filter Panel ==================== */
+
+.filter-panel {
+  width: var(--filter-panel-width);
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border-default);
+  padding: var(--space-4);
+  overflow: hidden;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* === Header === */
+
+.filter-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.filter-header svg {
+  color: var(--accent-primary);
+}
+
+.filter-header h2 {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+/* === Search === */
+
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.filter-search:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(1, 135, 144, 0.1);
+}
+
+.filter-search svg {
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+.filter-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+  outline: none;
+}
+
+.filter-search input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* === Sections Container === */
+
+.filter-sections {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-left: var(--space-1);
+}
+
+/* === Section === */
+
+.filter-section {
+  flex-shrink: 0;
+}
+
+.filter-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.filter-section-header svg {
+  color: var(--text-tertiary);
+  width: 14px;
+  height: 14px;
+}
+
+/* === Filter Chips === */
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-chip {
+  padding: 4px 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  font-family: var(--font-family);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-chip:hover {
+  border-color: var(--chip-color, var(--accent-primary));
+  color: var(--text-primary);
+}
+
+.filter-chip.active {
+  background: var(--chip-color, var(--accent-primary));
+  color: var(--text-inverse);
+  border-color: transparent;
+}
+
+.filter-chip:active {
+  transform: scale(0.95);
+}
+
+/* === Toggle Switch === */
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 22px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  transition: all var(--transition-base);
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  right: 2px;
+  bottom: 2px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+  transition: all var(--transition-base);
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+  transform: translateX(-20px);
+  background: var(--text-inverse);
+}
+
+.toggle-switch input:focus + .toggle-slider {
+  box-shadow: 0 0 0 3px rgba(1, 135, 144, 0.2);
+}
+
+/* === Reset Button === */
+
+.reset-filters {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-danger);
+  border: none;
+  border-radius: var(--radius-lg);
+  color: var(--text-inverse);
+  font-size: var(--font-size-sm);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.reset-filters:hover {
+  background: #dc2626;
+}
+
+.reset-filters:active {
+  transform: scale(0.98);
+}
+
+/* === Scrollbar === */
+
+.filter-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.filter-panel::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+.filter-panel::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 3px;
+}
+
+.filter-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-primary);
+}
+
+/* === Responsive === */
+
+@media (max-width: 992px) {
+  .filter-panel {
+    width: 100%;
+    max-height: 200px;
+    border-left: none;
+    border-bottom: 1px solid var(--border-default);
+  }
+}

@@ -1,38 +1,44 @@
-import React from 'react';
-import { Search, Filter, MessageSquare, AlertTriangle, Radio, Hash } from 'lucide-react';
-import type { FilterState, Sentiment, AlertCategory, NewsSource, NewsTopic } from '../types/news';
-import { 
-  sentimentLabels, 
-  alertCategoryLabels, 
-  sourceLabels, 
+import React from "react";
+import { Search, Filter, MessageSquare, Radio, Hash } from "lucide-react";
+import type {
+  FilterState,
+  Sentiment,
+  NewsSource,
+  NewsTopic,
+} from "../types/news";
+import {
+  sentimentLabels,
+  sourceLabels,
   topicLabels,
   sentimentColors,
-  alertCategoryColors 
-} from '../utils/helpers';
+} from "../utils/helpers";
+import "./NewsListSidebar.css";
 
 interface NewsListSidebarProps {
   filters: FilterState;
   onFilterChange: (filters: FilterState) => void;
 }
 
-export default function NewsListSidebar({ filters, onFilterChange }: NewsListSidebarProps) {
+export default function NewsListSidebar({
+  filters,
+  onFilterChange,
+}: NewsListSidebarProps) {
   const toggleArrayFilter = <T extends string>(
     key: keyof FilterState,
     value: T
   ) => {
     const current = filters[key] as T[];
     const updated = current.includes(value)
-      ? current.filter(v => v !== value)
+      ? current.filter((v) => v !== value)
       : [...current, value];
     onFilterChange({ ...filters, [key]: updated });
   };
 
-  const hasActiveFilters = 
+  const hasActiveFilters =
     filters.sentiment.length > 0 ||
-    filters.alertCategory.length > 0 ||
     filters.source.length > 0 ||
     filters.topic.length > 0 ||
-    filters.searchQuery !== '';
+    filters.searchQuery !== "";
 
   return (
     <aside className="news-list-sidebar">
@@ -47,7 +53,9 @@ export default function NewsListSidebar({ filters, onFilterChange }: NewsListSid
           type="text"
           placeholder="جستجوی خبر..."
           value={filters.searchQuery}
-          onChange={(e) => onFilterChange({ ...filters, searchQuery: e.target.value })}
+          onChange={(e) =>
+            onFilterChange({ ...filters, searchQuery: e.target.value })
+          }
         />
       </div>
 
@@ -57,37 +65,20 @@ export default function NewsListSidebar({ filters, onFilterChange }: NewsListSid
           <span>احساس خبر</span>
         </div>
         <div className="sidebar-filter-chips">
-          {(Object.keys(sentimentLabels) as Sentiment[]).map(sentiment => (
+          {(Object.keys(sentimentLabels) as Sentiment[]).map((sentiment) => (
             <button
               key={sentiment}
-              className={`sidebar-filter-chip ${filters.sentiment.includes(sentiment) ? 'active' : ''}`}
-              style={{ 
-                '--chip-color': sentimentColors[sentiment],
-              } as React.CSSProperties}
-              onClick={() => toggleArrayFilter('sentiment', sentiment)}
+              className={`sidebar-filter-chip ${
+                filters.sentiment.includes(sentiment) ? "active" : ""
+              }`}
+              style={
+                {
+                  "--chip-color": sentimentColors[sentiment],
+                } as React.CSSProperties
+              }
+              onClick={() => toggleArrayFilter("sentiment", sentiment)}
             >
               {sentimentLabels[sentiment]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="sidebar-filter-section">
-        <div className="sidebar-filter-section-header">
-          <AlertTriangle size={16} />
-          <span>سطح هشدار</span>
-        </div>
-        <div className="sidebar-filter-chips">
-          {(Object.keys(alertCategoryLabels) as AlertCategory[]).map(alert => (
-            <button
-              key={alert}
-              className={`sidebar-filter-chip ${filters.alertCategory.includes(alert) ? 'active' : ''}`}
-              style={{ 
-                '--chip-color': alertCategoryColors[alert],
-              } as React.CSSProperties}
-              onClick={() => toggleArrayFilter('alertCategory', alert)}
-            >
-              {alertCategoryLabels[alert]}
             </button>
           ))}
         </div>
@@ -99,11 +90,13 @@ export default function NewsListSidebar({ filters, onFilterChange }: NewsListSid
           <span>منبع خبر</span>
         </div>
         <div className="sidebar-filter-chips">
-          {(Object.keys(sourceLabels) as NewsSource[]).map(source => (
+          {(Object.keys(sourceLabels) as NewsSource[]).map((source) => (
             <button
               key={source}
-              className={`sidebar-filter-chip ${filters.source.includes(source) ? 'active' : ''}`}
-              onClick={() => toggleArrayFilter('source', source)}
+              className={`sidebar-filter-chip ${
+                filters.source.includes(source) ? "active" : ""
+              }`}
+              onClick={() => toggleArrayFilter("source", source)}
             >
               {sourceLabels[source]}
             </button>
@@ -117,11 +110,13 @@ export default function NewsListSidebar({ filters, onFilterChange }: NewsListSid
           <span>موضوع خبر</span>
         </div>
         <div className="sidebar-filter-chips">
-          {(Object.keys(topicLabels) as NewsTopic[]).map(topic => (
+          {(Object.keys(topicLabels) as NewsTopic[]).map((topic) => (
             <button
               key={topic}
-              className={`sidebar-filter-chip ${filters.topic.includes(topic) ? 'active' : ''}`}
-              onClick={() => toggleArrayFilter('topic', topic)}
+              className={`sidebar-filter-chip ${
+                filters.topic.includes(topic) ? "active" : ""
+              }`}
+              onClick={() => toggleArrayFilter("topic", topic)}
             >
               {topicLabels[topic]}
             </button>
@@ -130,17 +125,19 @@ export default function NewsListSidebar({ filters, onFilterChange }: NewsListSid
       </div>
 
       {hasActiveFilters && (
-        <button 
+        <button
           className="sidebar-reset-filters"
-          onClick={() => onFilterChange({
-            sentiment: [],
-            alertCategory: [],
-            source: [],
-            topic: [],
-            searchQuery: '',
-            showHeatmap: false,
-            dateRange: { start: null, end: null }
-          })}
+          onClick={() =>
+            onFilterChange({
+              sentiment: [],
+              source: [],
+              topic: [],
+              searchQuery: "",
+              showHeatmap: false,
+              showCluster: false,
+              dateRange: { start: null, end: null },
+            })
+          }
         >
           پاک کردن فیلترها
         </button>

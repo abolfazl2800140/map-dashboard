@@ -1,7 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo } from "react";
 import {
-  ArrowRight,
   AlertTriangle,
   Plus,
   Filter,
@@ -13,74 +11,103 @@ import {
   Zap,
   AlertCircle,
   Info,
-} from 'lucide-react';
-import type { NewsAlert, AlertSeverity, AlertType } from '../types/news';
-import { AlertSeverities, AlertTypes } from '../types/news';
+} from "lucide-react";
+import type { NewsAlert, AlertSeverity, AlertType } from "../types/news";
+import { AlertSeverities, AlertTypes } from "../types/news";
 import {
   alertSeverityLabels,
   alertSeverityColors,
   alertTypeLabels,
   alertTypeColors,
   formatTimeAgo,
-} from '../utils/helpers';
+  toPersianNumber,
+} from "../utils/helpers";
 
 // Mock data
 const mockAlerts: NewsAlert[] = [
   {
-    id: '1',
-    title: 'تنش‌های مرزی در منطقه شمال غرب',
-    description: 'گزارش‌هایی از افزایش تحرکات نظامی در مناطق مرزی دریافت شده است. نیروهای امنیتی در حال رصد وضعیت هستند.',
-    severity: 'critical',
-    type: 'military',
-    relatedNewsIds: ['news-1', 'news-2'],
-    location: { lat: 38.08, lng: 46.29, name: 'تبریز', city: 'تبریز', country: 'ایران' },
+    id: "1",
+    title: "تنش‌های مرزی در منطقه شمال غرب",
+    description:
+      "گزارش‌هایی از افزایش تحرکات نظامی در مناطق مرزی دریافت شده است. نیروهای امنیتی در حال رصد وضعیت هستند.",
+    severity: "critical",
+    type: "military",
+    relatedNewsIds: ["news-1", "news-2"],
+    location: {
+      lat: 38.08,
+      lng: 46.29,
+      name: "تبریز",
+      city: "تبریز",
+      country: "ایران",
+    },
     createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
     updatedAt: new Date(),
     isActive: true,
   },
   {
-    id: '2',
-    title: 'حمله سایبری به زیرساخت‌های حیاتی',
-    description: 'تلاش برای نفوذ به سیستم‌های بانکی شناسایی و خنثی شد. تحقیقات در حال انجام است.',
-    severity: 'high',
-    type: 'cyber',
-    relatedNewsIds: ['news-3'],
-    location: { lat: 35.69, lng: 51.39, name: 'تهران', city: 'تهران', country: 'ایران' },
+    id: "2",
+    title: "حمله سایبری به زیرساخت‌های حیاتی",
+    description:
+      "تلاش برای نفوذ به سیستم‌های بانکی شناسایی و خنثی شد. تحقیقات در حال انجام است.",
+    severity: "high",
+    type: "cyber",
+    relatedNewsIds: ["news-3"],
+    location: {
+      lat: 35.69,
+      lng: 51.39,
+      name: "تهران",
+      city: "تهران",
+      country: "ایران",
+    },
     createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000),
     updatedAt: new Date(),
     isActive: true,
   },
   {
-    id: '3',
-    title: 'اعتراضات گسترده در پایتخت',
-    description: 'تجمعات مردمی در چندین نقطه شهر در حال برگزاری است. نیروهای انتظامی مستقر شده‌اند.',
-    severity: 'medium',
-    type: 'social',
-    relatedNewsIds: ['news-4', 'news-5'],
-    location: { lat: 35.69, lng: 51.39, name: 'تهران', city: 'تهران', country: 'ایران' },
+    id: "3",
+    title: "اعتراضات گسترده در پایتخت",
+    description:
+      "تجمعات مردمی در چندین نقطه شهر در حال برگزاری است. نیروهای انتظامی مستقر شده‌اند.",
+    severity: "medium",
+    type: "social",
+    relatedNewsIds: ["news-4", "news-5"],
+    location: {
+      lat: 35.69,
+      lng: 51.39,
+      name: "تهران",
+      city: "تهران",
+      country: "ایران",
+    },
     createdAt: new Date(Date.now() - 12 * 60 * 60 * 1000),
     updatedAt: new Date(),
     isActive: true,
   },
   {
-    id: '4',
-    title: 'مذاکرات دیپلماتیک با کشورهای همسایه',
-    description: 'دور جدید مذاکرات برای حل اختلافات منطقه‌ای آغاز شده است.',
-    severity: 'low',
-    type: 'political',
+    id: "4",
+    title: "مذاکرات دیپلماتیک با کشورهای همسایه",
+    description: "دور جدید مذاکرات برای حل اختلافات منطقه‌ای آغاز شده است.",
+    severity: "low",
+    type: "political",
     relatedNewsIds: [],
     createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
     updatedAt: new Date(),
     isActive: true,
   },
   {
-    id: '5',
-    title: 'هشدار بهداشتی: شیوع بیماری واگیردار',
-    description: 'مراکز بهداشتی در حال آماده‌باش هستند. توصیه به رعایت پروتکل‌های بهداشتی.',
-    severity: 'high',
-    type: 'health',
-    relatedNewsIds: ['news-6'],
-    location: { lat: 32.65, lng: 51.67, name: 'اصفهان', city: 'اصفهان', country: 'ایران' },
+    id: "5",
+    title: "هشدار بهداشتی: شیوع بیماری واگیردار",
+    description:
+      "مراکز بهداشتی در حال آماده‌باش هستند. توصیه به رعایت پروتکل‌های بهداشتی.",
+    severity: "high",
+    type: "health",
+    relatedNewsIds: ["news-6"],
+    location: {
+      lat: 32.65,
+      lng: 51.67,
+      name: "اصفهان",
+      city: "اصفهان",
+      country: "ایران",
+    },
     createdAt: new Date(Date.now() - 8 * 60 * 60 * 1000),
     updatedAt: new Date(),
     isActive: true,
@@ -103,15 +130,18 @@ const AlertsPage: React.FC = () => {
 
   // Form state
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    severity: 'medium' as AlertSeverity,
-    type: 'political' as AlertType,
+    title: "",
+    description: "",
+    severity: "medium" as AlertSeverity,
+    type: "political" as AlertType,
   });
 
   const filteredAlerts = useMemo(() => {
     return alerts.filter((alert) => {
-      if (selectedSeverity.length > 0 && !selectedSeverity.includes(alert.severity)) {
+      if (
+        selectedSeverity.length > 0 &&
+        !selectedSeverity.includes(alert.severity)
+      ) {
         return false;
       }
       if (selectedTypes.length > 0 && !selectedTypes.includes(alert.type)) {
@@ -138,12 +168,19 @@ const AlertsPage: React.FC = () => {
 
     setAlerts([newAlert, ...alerts]);
     setIsModalOpen(false);
-    setFormData({ title: '', description: '', severity: 'medium', type: 'political' });
+    setFormData({
+      title: "",
+      description: "",
+      severity: "medium",
+      type: "political",
+    });
   };
 
   const toggleSeverityFilter = (severity: AlertSeverity) => {
     setSelectedSeverity((prev) =>
-      prev.includes(severity) ? prev.filter((s) => s !== severity) : [...prev, severity]
+      prev.includes(severity)
+        ? prev.filter((s) => s !== severity)
+        : [...prev, severity]
     );
   };
 
@@ -156,23 +193,22 @@ const AlertsPage: React.FC = () => {
   return (
     <div className="alerts-page">
       <header className="alerts-header">
-        <Link to="/" className="back-link">
-          <ArrowRight size={20} />
-          بازگشت به نقشه
-        </Link>
         <h1>
           <Shield size={24} />
           هشدارهای خبری
         </h1>
         <div className="header-actions">
           <button
-            className={`filter-toggle-btn ${showFilters ? 'active' : ''}`}
+            className={`filter-toggle-btn ${showFilters ? "active" : ""}`}
             onClick={() => setShowFilters(!showFilters)}
           >
             <Filter size={18} />
             فیلتر
           </button>
-          <button className="add-alert-btn" onClick={() => setIsModalOpen(true)}>
+          <button
+            className="add-alert-btn"
+            onClick={() => setIsModalOpen(true)}
+          >
             <Plus size={20} />
             هشدار جدید
           </button>
@@ -188,12 +224,14 @@ const AlertsPage: React.FC = () => {
               {AlertSeverities.map((severity) => (
                 <button
                   key={severity}
-                  className={`filter-chip ${selectedSeverity.includes(severity) ? 'active' : ''}`}
+                  className={`filter-chip ${
+                    selectedSeverity.includes(severity) ? "active" : ""
+                  }`}
                   style={{
                     borderColor: alertSeverityColors[severity],
                     background: selectedSeverity.includes(severity)
                       ? alertSeverityColors[severity]
-                      : 'transparent',
+                      : "transparent",
                   }}
                   onClick={() => toggleSeverityFilter(severity)}
                 >
@@ -209,10 +247,14 @@ const AlertsPage: React.FC = () => {
               {AlertTypes.map((type) => (
                 <button
                   key={type}
-                  className={`filter-chip ${selectedTypes.includes(type) ? 'active' : ''}`}
+                  className={`filter-chip ${
+                    selectedTypes.includes(type) ? "active" : ""
+                  }`}
                   style={{
                     borderColor: alertTypeColors[type],
-                    background: selectedTypes.includes(type) ? alertTypeColors[type] : 'transparent',
+                    background: selectedTypes.includes(type)
+                      ? alertTypeColors[type]
+                      : "transparent",
                   }}
                   onClick={() => toggleTypeFilter(type)}
                 >
@@ -234,12 +276,17 @@ const AlertsPage: React.FC = () => {
               className="stat-card"
               style={{ borderColor: alertSeverityColors[severity] }}
             >
-              <div className="stat-icon" style={{ color: alertSeverityColors[severity] }}>
+              <div
+                className="stat-icon"
+                style={{ color: alertSeverityColors[severity] }}
+              >
                 {severityIcons[severity]}
               </div>
               <div className="stat-info">
-                <span className="stat-count">{count}</span>
-                <span className="stat-label">{alertSeverityLabels[severity]}</span>
+                <span className="stat-count">{toPersianNumber(count)}</span>
+                <span className="stat-label">
+                  {alertSeverityLabels[severity]}
+                </span>
               </div>
             </div>
           );
@@ -296,11 +343,17 @@ const AlertsPage: React.FC = () => {
 
       {/* Add Alert Modal */}
       {isModalOpen && (
-        <div className="alert-modal-overlay" onClick={() => setIsModalOpen(false)}>
+        <div
+          className="alert-modal-overlay"
+          onClick={() => setIsModalOpen(false)}
+        >
           <div className="alert-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>افزودن هشدار جدید</h2>
-              <button className="modal-close" onClick={() => setIsModalOpen(false)}>
+              <button
+                className="modal-close"
+                onClick={() => setIsModalOpen(false)}
+              >
                 <X size={20} />
               </button>
             </div>
@@ -310,7 +363,9 @@ const AlertsPage: React.FC = () => {
                 <input
                   type="text"
                   value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, title: e.target.value })
+                  }
                   placeholder="عنوان هشدار را وارد کنید..."
                 />
               </div>
@@ -318,7 +373,9 @@ const AlertsPage: React.FC = () => {
                 <label>توضیحات</label>
                 <textarea
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
                   placeholder="توضیحات هشدار..."
                   rows={4}
                 />
@@ -329,7 +386,10 @@ const AlertsPage: React.FC = () => {
                   <select
                     value={formData.severity}
                     onChange={(e) =>
-                      setFormData({ ...formData, severity: e.target.value as AlertSeverity })
+                      setFormData({
+                        ...formData,
+                        severity: e.target.value as AlertSeverity,
+                      })
                     }
                   >
                     {AlertSeverities.map((s) => (
@@ -344,7 +404,10 @@ const AlertsPage: React.FC = () => {
                   <select
                     value={formData.type}
                     onChange={(e) =>
-                      setFormData({ ...formData, type: e.target.value as AlertType })
+                      setFormData({
+                        ...formData,
+                        type: e.target.value as AlertType,
+                      })
                     }
                   >
                     {AlertTypes.map((t) => (
@@ -357,10 +420,17 @@ const AlertsPage: React.FC = () => {
               </div>
             </div>
             <div className="modal-footer">
-              <button className="cancel-btn" onClick={() => setIsModalOpen(false)}>
+              <button
+                className="cancel-btn"
+                onClick={() => setIsModalOpen(false)}
+              >
                 انصراف
               </button>
-              <button className="submit-btn" onClick={handleSubmit} disabled={!formData.title.trim()}>
+              <button
+                className="submit-btn"
+                onClick={handleSubmit}
+                disabled={!formData.title.trim()}
+              >
                 <Save size={18} />
                 ثبت هشدار
               </button>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Newspaper,
   MapPin,
@@ -7,17 +7,17 @@ import {
   ArrowRight,
   ExternalLink,
   Share2,
-} from 'lucide-react';
-import type { NewsItem } from '../types/news';
+} from "lucide-react";
+import SourceIcon from "./SourceIcon";
+import type { NewsItem } from "../types/news";
 import {
   sentimentLabels,
-  alertCategoryLabels,
   sourceLabels,
   topicLabels,
   sentimentColors,
-  alertCategoryColors,
   formatTimeAgo,
-} from '../utils/helpers';
+  toPersianNumber,
+} from "../utils/helpers";
 
 interface NewsSidebarProps {
   news: NewsItem[];
@@ -41,7 +41,7 @@ function NewsDetail({ item, onBack }: { item: NewsItem; onBack: () => void }) {
   };
 
   return (
-    <div className={`news-detail ${isVisible ? 'visible' : ''}`}>
+    <div className={`news-detail ${isVisible ? "visible" : ""}`}>
       <div className="detail-header">
         <button onClick={handleBack} className="back-btn">
           <ArrowRight size={20} />
@@ -52,7 +52,10 @@ function NewsDetail({ item, onBack }: { item: NewsItem; onBack: () => void }) {
       <div className="detail-content">
         <div className="detail-image-container">
           <img src={item.image} alt={item.title} className="detail-image" />
-          <div className="detail-source-badge">{sourceLabels[item.source]}</div>
+          <div className="detail-source-badge">
+            <SourceIcon source={item.source} size={14} />
+            {sourceLabels[item.source]}
+          </div>
         </div>
 
         <div className="detail-body">
@@ -66,12 +69,6 @@ function NewsDetail({ item, onBack }: { item: NewsItem; onBack: () => void }) {
             >
               {sentimentLabels[item.sentiment]}
             </span>
-            <span
-              className="detail-tag alert"
-              style={{ background: alertCategoryColors[item.alertCategory] }}
-            >
-              {alertCategoryLabels[item.alertCategory]}
-            </span>
           </div>
 
           <p className="detail-description">{item.description}</p>
@@ -81,12 +78,14 @@ function NewsDetail({ item, onBack }: { item: NewsItem; onBack: () => void }) {
               <Clock size={16} />
               <span>{formatTimeAgo(item.timestamp)}</span>
             </div>
-            <div className="meta-item">
-              <MapPin size={16} />
-              <span>
-                {item.location.lat.toFixed(4)}, {item.location.lng.toFixed(4)}
-              </span>
-            </div>
+            {item.location && (
+              <div className="meta-item">
+                <MapPin size={16} />
+                <span>
+                  {item.location.lat.toFixed(4)}, {item.location.lng.toFixed(4)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -104,7 +103,11 @@ function NewsDetail({ item, onBack }: { item: NewsItem; onBack: () => void }) {
   );
 }
 
-// کامپوننت لیست اخبار
+// تعداد آیتم‌های اولیه و هر بار لود
+const INITIAL_ITEMS = 20;
+const LOAD_MORE_ITEMS = 15;
+
+// کامپوننت لیست اخبار با lazy loading
 function NewsList({
   news,
   onNewsClick,
@@ -116,20 +119,53 @@ function NewsList({
   totalCount: number;
   isLeaving: boolean;
 }) {
+  const [displayCount, setDisplayCount] = useState(INITIAL_ITEMS);
+  const listRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // Reset display count when news changes
+  useEffect(() => {
+    setDisplayCount(INITIAL_ITEMS);
+  }, [news]);
+
+  // Intersection observer for infinite scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && displayCount < news.length) {
+          setDisplayCount((prev) =>
+            Math.min(prev + LOAD_MORE_ITEMS, news.length),
+          );
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [displayCount, news.length]);
+
+  const displayedNews = news.slice(0, displayCount);
+
   return (
-    <div className={`news-list-container ${isLeaving ? 'leaving' : ''}`}>
+    <div className={`news-list-container ${isLeaving ? "leaving" : ""}`}>
       <div className="sidebar-header">
         <div className="sidebar-title">
           <Newspaper size={22} />
           <h2>اخبار منطقه</h2>
         </div>
         <div className="news-count">
-          <span className="count-badge">{news.length}</span>
-          <span className="count-text">از {totalCount} خبر</span>
+          <span className="count-badge">{toPersianNumber(news.length)}</span>
+          <span className="count-text">
+            از {toPersianNumber(totalCount)} خبر
+          </span>
         </div>
       </div>
 
-      <div className="news-list">
+      <div className="news-list" ref={listRef}>
         {news.length === 0 ? (
           <div className="no-news">
             <MapPin size={48} />
@@ -137,60 +173,69 @@ function NewsList({
             <span>روی نقشه زوم کنید یا فیلترها را تغییر دهید</span>
           </div>
         ) : (
-          news.map((item, index) => (
-            <div
-              key={item.id}
-              className="news-card"
-              onClick={() => onNewsClick(item)}
-              style={{ animationDelay: `${index * 0.05}s` }}
-            >
-              <div className="card-image-container">
-                <img src={item.image} alt={item.title} className="card-image" />
-                <div
-                  className="card-alert-badge"
-                  style={{ background: alertCategoryColors[item.alertCategory] }}
-                >
-                  {alertCategoryLabels[item.alertCategory]}
+          <>
+            {displayedNews.map((item) => (
+              <div
+                key={item.id}
+                className="news-card"
+                onClick={() => onNewsClick(item)}
+              >
+                <div className="card-image-container">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="card-image"
+                    loading="lazy"
+                  />
                 </div>
-              </div>
 
-              <div className="card-content">
-                <h3 className="card-title">{item.title}</h3>
-                <p className="card-description">{item.description}</p>
+                <div className="card-content">
+                  <h3 className="card-title">{item.title}</h3>
+                  <p className="card-description">{item.description}</p>
 
-                <div className="card-meta">
-                  <div className="meta-row">
-                    {item.location && (
+                  <div className="card-meta">
+                    <div className="meta-row">
+                      {item.location && (
+                        <span className="meta-item">
+                          <MapPin size={14} />
+                          {item.location.city}
+                        </span>
+                      )}
                       <span className="meta-item">
-                        <MapPin size={14} />
-                        {item.location.city}
+                        <Clock size={14} />
+                        {formatTimeAgo(item.timestamp)}
                       </span>
-                    )}
-                    <span className="meta-item">
-                      <Clock size={14} />
-                      {formatTimeAgo(item.timestamp)}
-                    </span>
-                  </div>
+                    </div>
 
-                  <div className="meta-row">
-                    {item.sentiment && (
-                      <span
-                        className="sentiment-badge"
-                        style={{ background: sentimentColors[item.sentiment] }}
-                      >
-                        {sentimentLabels[item.sentiment]}
+                    <div className="meta-row">
+                      {item.sentiment && (
+                        <span
+                          className="sentiment-badge"
+                          style={{
+                            background: sentimentColors[item.sentiment],
+                          }}
+                        >
+                          {sentimentLabels[item.sentiment]}
+                        </span>
+                      )}
+                      <span className="source-badge">
+                        <SourceIcon source={item.source} size={12} />
+                        {sourceLabels[item.source]}
                       </span>
-                    )}
-                    <span className="source-badge">{sourceLabels[item.source]}</span>
-                    <span className="engagement">
-                      <TrendingUp size={12} />
-                      {item.engagement.toLocaleString('fa-IR')}
-                    </span>
+                      <span className="engagement">
+                        <TrendingUp size={12} />
+                        {item.engagement.toLocaleString("fa-IR")}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))
+            ))}
+            {/* Load more trigger */}
+            {displayCount < news.length && (
+              <div ref={loadMoreRef} style={{ height: 20, margin: "10px 0" }} />
+            )}
+          </>
         )}
       </div>
 
@@ -210,6 +255,18 @@ export default function NewsSidebar({
   onCloseSelected,
 }: NewsSidebarProps) {
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [showDetail, setShowDetail] = useState(!!selectedNews);
+  const [showList, setShowList] = useState(!selectedNews);
+
+  // Handle showing detail when selectedNews changes
+  useEffect(() => {
+    if (selectedNews && !showDetail) {
+      setShowList(false);
+      setTimeout(() => {
+        setShowDetail(true);
+      }, 150);
+    }
+  }, [selectedNews, showDetail]);
 
   const handleNewsClick = (item: NewsItem) => {
     setIsTransitioning(true);
@@ -219,17 +276,37 @@ export default function NewsSidebar({
     }, 200);
   };
 
+  const handleBack = () => {
+    setShowDetail(false);
+    setTimeout(() => {
+      onCloseSelected();
+      setShowList(true);
+    }, 300);
+  };
+
   return (
     <div className="news-sidebar">
-      {selectedNews ? (
-        <NewsDetail item={selectedNews} onBack={onCloseSelected} />
-      ) : (
-        <NewsList
-          news={news}
-          onNewsClick={handleNewsClick}
-          totalCount={totalCount}
-          isLeaving={isTransitioning}
-        />
+      {showDetail && selectedNews && (
+        <div
+          className={`detail-container ${
+            showDetail ? "detail-enter" : "detail-exit"
+          }`}
+        >
+          <NewsDetail item={selectedNews} onBack={handleBack} />
+        </div>
+      )}
+
+      {showList && (
+        <div
+          className={`list-container ${showList ? "list-enter" : "list-exit"}`}
+        >
+          <NewsList
+            news={news}
+            onNewsClick={handleNewsClick}
+            totalCount={totalCount}
+            isLeaving={isTransitioning}
+          />
+        </div>
       )}
     </div>
   );

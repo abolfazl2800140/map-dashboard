@@ -1,0 +1,79 @@
+/* ==================== Spinner Component ==================== */
+
+.spinner-container {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spinner {
+  animation: spinnerRotate 1s linear infinite;
+}
+
+@keyframes spinnerRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* === Sizes === */
+
+.spinner-xs {
+  width: 14px;
+  height: 14px;
+}
+
+.spinner-sm {
+  width: 18px;
+  height: 18px;
+}
+
+.spinner-md {
+  width: 24px;
+  height: 24px;
+}
+
+.spinner-lg {
+  width: 32px;
+  height: 32px;
+}
+
+.spinner-xl {
+  width: 48px;
+  height: 48px;
+}
+
+/* === Track & Head === */
+
+.spinner-track {
+  opacity: 0.2;
+}
+
+.spinner-head {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 45;
+}
+
+/* === Variants === */
+
+.spinner-default {
+  color: var(--text-secondary);
+}
+
+.spinner-primary {
+  color: var(--accent-primary);
+}
+
+.spinner-white {
+  color: var(--text-inverse);
+}
+
+/* === Label === */
+
+.spinner-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}

@@ -1,7 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from "react";
 import {
-  ArrowRight,
   Search,
   CheckCircle2,
   XCircle,
@@ -13,28 +11,60 @@ import {
   Brain,
   Shield,
   ExternalLink,
-} from 'lucide-react';
-import type { NewsVerification, VerificationStep } from '../types/news';
+} from "lucide-react";
+import type { NewsVerification, VerificationStep } from "../types/news";
 
 const initialSteps: VerificationStep[] = [
-  { id: '1', title: 'دریافت محتوای خبر', description: 'استخراج متن و اطلاعات از لینک', status: 'pending' },
-  { id: '2', title: 'جستجو در منابع معتبر', description: 'بررسی خبرگزاری‌های رسمی', status: 'pending' },
-  { id: '3', title: 'تحلیل شبکه‌های اجتماعی', description: 'بررسی واکنش‌ها و منابع مرتبط', status: 'pending' },
-  { id: '4', title: 'مقایسه با پایگاه داده', description: 'تطبیق با اخبار تأیید شده قبلی', status: 'pending' },
-  { id: '5', title: 'تحلیل هوش مصنوعی', description: 'بررسی الگوهای اخبار جعلی', status: 'pending' },
-  { id: '6', title: 'نتیجه‌گیری نهایی', description: 'ارائه حکم صحت‌سنجی', status: 'pending' },
+  {
+    id: "1",
+    title: "دریافت محتوای خبر",
+    description: "استخراج متن و اطلاعات از لینک",
+    status: "pending",
+  },
+  {
+    id: "2",
+    title: "جستجو در منابع معتبر",
+    description: "بررسی خبرگزاری‌های رسمی",
+    status: "pending",
+  },
+  {
+    id: "3",
+    title: "تحلیل شبکه‌های اجتماعی",
+    description: "بررسی واکنش‌ها و منابع مرتبط",
+    status: "pending",
+  },
+  {
+    id: "4",
+    title: "مقایسه با پایگاه داده",
+    description: "تطبیق با اخبار تأیید شده قبلی",
+    status: "pending",
+  },
+  {
+    id: "5",
+    title: "تحلیل هوش مصنوعی",
+    description: "بررسی الگوهای اخبار جعلی",
+    status: "pending",
+  },
+  {
+    id: "6",
+    title: "نتیجه‌گیری نهایی",
+    description: "ارائه حکم صحت‌سنجی",
+    status: "pending",
+  },
 ];
 
 const verdictConfig = {
-  true: { label: 'صحیح', color: '#22c55e', icon: CheckCircle2 },
-  false: { label: 'نادرست', color: '#ef4444', icon: XCircle },
-  partially_true: { label: 'تا حدی صحیح', color: '#f59e0b', icon: AlertCircle },
-  unverifiable: { label: 'غیرقابل تأیید', color: '#6b7280', icon: HelpCircle },
+  true: { label: "صحیح", color: "#22c55e", icon: CheckCircle2 },
+  false: { label: "نادرست", color: "#ef4444", icon: XCircle },
+  partially_true: { label: "تا حدی صحیح", color: "#f59e0b", icon: AlertCircle },
+  unverifiable: { label: "غیرقابل تأیید", color: "#6b7280", icon: HelpCircle },
 };
 
 const VerificationPage: React.FC = () => {
-  const [newsUrl, setNewsUrl] = useState('');
-  const [verification, setVerification] = useState<NewsVerification | null>(null);
+  const [newsUrl, setNewsUrl] = useState("");
+  const [verification, setVerification] = useState<NewsVerification | null>(
+    null
+  );
   const [isVerifying, setIsVerifying] = useState(false);
 
   const startVerification = async () => {
@@ -44,10 +74,10 @@ const VerificationPage: React.FC = () => {
     const newVerification: NewsVerification = {
       id: `ver-${Date.now()}`,
       newsUrl,
-      newsTitle: 'در حال استخراج عنوان...',
-      status: 'analyzing',
+      newsTitle: "در حال استخراج عنوان...",
+      status: "analyzing",
       progress: 0,
-      steps: initialSteps.map((s) => ({ ...s, status: 'pending' })),
+      steps: initialSteps.map((s) => ({ ...s, status: "pending" })),
       createdAt: new Date(),
     };
     setVerification(newVerification);
@@ -59,25 +89,26 @@ const VerificationPage: React.FC = () => {
       setVerification((prev) => {
         if (!prev) return prev;
         const newSteps = [...prev.steps];
-        
+
         // Complete current step
         newSteps[i] = {
           ...newSteps[i],
-          status: 'completed',
+          status: "completed",
           result: getStepResult(i),
           timestamp: new Date(),
         };
-        
+
         // Start next step if exists
         if (i + 1 < newSteps.length) {
-          newSteps[i + 1] = { ...newSteps[i + 1], status: 'running' };
+          newSteps[i + 1] = { ...newSteps[i + 1], status: "running" };
         }
 
         const progress = Math.round(((i + 1) / initialSteps.length) * 100);
-        
+
         return {
           ...prev,
-          newsTitle: i === 0 ? 'تحولات جدید در منطقه خاورمیانه' : prev.newsTitle,
+          newsTitle:
+            i === 0 ? "تحولات جدید در منطقه خاورمیانه" : prev.newsTitle,
           steps: newSteps,
           progress,
         };
@@ -86,24 +117,33 @@ const VerificationPage: React.FC = () => {
 
     // Final result
     await new Promise((resolve) => setTimeout(resolve, 500));
-    
-    const verdicts: NewsVerification['verdict'][] = ['true', 'partially_true', 'false', 'unverifiable'];
+
+    const verdicts: NewsVerification["verdict"][] = [
+      "true",
+      "partially_true",
+      "false",
+      "unverifiable",
+    ];
     const randomVerdict = verdicts[Math.floor(Math.random() * verdicts.length)];
-    const score = randomVerdict === 'true' ? 85 + Math.random() * 15 :
-                  randomVerdict === 'partially_true' ? 50 + Math.random() * 30 :
-                  randomVerdict === 'false' ? Math.random() * 30 :
-                  40 + Math.random() * 20;
+    const score =
+      randomVerdict === "true"
+        ? 85 + Math.random() * 15
+        : randomVerdict === "partially_true"
+        ? 50 + Math.random() * 30
+        : randomVerdict === "false"
+        ? Math.random() * 30
+        : 40 + Math.random() * 20;
 
     setVerification((prev) => {
       if (!prev) return prev;
       return {
         ...prev,
-        status: 'completed',
+        status: "completed",
         progress: 100,
         finalScore: Math.round(score),
         verdict: randomVerdict,
         summary: getSummary(randomVerdict),
-        sources: ['خبرگزاری ایرنا', 'BBC فارسی', 'رویترز', 'تسنیم'],
+        sources: ["خبرگزاری ایرنا", "BBC فارسی", "رویترز", "تسنیم"],
         completedAt: new Date(),
       };
     });
@@ -113,38 +153,37 @@ const VerificationPage: React.FC = () => {
 
   const getStepResult = (stepIndex: number): string => {
     const results = [
-      '✓ محتوای خبر با موفقیت استخراج شد',
-      '✓ ۳ منبع معتبر مرتبط یافت شد',
-      '✓ ۱۲۵ واکنش در شبکه‌های اجتماعی بررسی شد',
-      '✓ ۲ خبر مشابه در پایگاه داده یافت شد',
-      '✓ الگوی محتوا تحلیل شد',
-      '✓ نتیجه‌گیری انجام شد',
+      "✓ محتوای خبر با موفقیت استخراج شد",
+      "✓ ۳ منبع معتبر مرتبط یافت شد",
+      "✓ ۱۲۵ واکنش در شبکه‌های اجتماعی بررسی شد",
+      "✓ ۲ خبر مشابه در پایگاه داده یافت شد",
+      "✓ الگوی محتوا تحلیل شد",
+      "✓ نتیجه‌گیری انجام شد",
     ];
     return results[stepIndex];
   };
 
-  const getSummary = (verdict: NewsVerification['verdict']): string => {
+  const getSummary = (verdict: NewsVerification["verdict"]): string => {
     const summaries = {
-      true: 'این خبر توسط چندین منبع معتبر تأیید شده است. محتوای آن با گزارش‌های رسمی همخوانی دارد.',
-      false: 'این خبر با منابع معتبر همخوانی ندارد و نشانه‌های اخبار جعلی در آن مشاهده شده است.',
-      partially_true: 'بخشی از این خبر صحیح است اما برخی جزئیات آن قابل تأیید نیست یا اغراق‌آمیز است.',
-      unverifiable: 'منابع کافی برای تأیید یا رد این خبر وجود ندارد. نیاز به بررسی بیشتر است.',
+      true: "این خبر توسط چندین منبع معتبر تأیید شده است. محتوای آن با گزارش‌های رسمی همخوانی دارد.",
+      false:
+        "این خبر با منابع معتبر همخوانی ندارد و نشانه‌های اخبار جعلی در آن مشاهده شده است.",
+      partially_true:
+        "بخشی از این خبر صحیح است اما برخی جزئیات آن قابل تأیید نیست یا اغراق‌آمیز است.",
+      unverifiable:
+        "منابع کافی برای تأیید یا رد این خبر وجود ندارد. نیاز به بررسی بیشتر است.",
     };
-    return summaries[verdict || 'unverifiable'];
+    return summaries[verdict || "unverifiable"];
   };
 
   const resetVerification = () => {
     setVerification(null);
-    setNewsUrl('');
+    setNewsUrl("");
   };
 
   return (
     <div className="verification-page">
       <header className="verification-header">
-        <Link to="/" className="back-link">
-          <ArrowRight size={20} />
-          بازگشت به نقشه
-        </Link>
         <h1>
           <Shield size={24} />
           صحت‌سنجی اخبار
@@ -173,8 +212,12 @@ const VerificationPage: React.FC = () => {
                 onClick={startVerification}
                 disabled={!newsUrl.trim() || isVerifying}
               >
-                {isVerifying ? <Loader2 className="spin" size={20} /> : <Search size={20} />}
-                {isVerifying ? 'در حال بررسی...' : 'بررسی کن'}
+                {isVerifying ? (
+                  <Loader2 className="spin" size={20} />
+                ) : (
+                  <Search size={20} />
+                )}
+                {isVerifying ? "در حال بررسی..." : "بررسی کن"}
               </button>
             </div>
           </div>
@@ -186,7 +229,11 @@ const VerificationPage: React.FC = () => {
             {/* News Info */}
             <div className="news-info-card">
               <h3>{verification.newsTitle}</h3>
-              <a href={verification.newsUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={verification.newsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <ExternalLink size={14} />
                 {verification.newsUrl}
               </a>
@@ -196,7 +243,9 @@ const VerificationPage: React.FC = () => {
             <div className="progress-section">
               <div className="progress-header">
                 <span>پیشرفت تحلیل</span>
-                <span className="progress-percent">{verification.progress}%</span>
+                <span className="progress-percent">
+                  {verification.progress}%
+                </span>
               </div>
               <div className="progress-bar">
                 <div
@@ -211,49 +260,64 @@ const VerificationPage: React.FC = () => {
               {verification.steps.map((step, index) => (
                 <div key={step.id} className={`step-item ${step.status}`}>
                   <div className="step-icon">
-                    {step.status === 'completed' && <CheckCircle2 size={20} />}
-                    {step.status === 'running' && <Loader2 className="spin" size={20} />}
-                    {step.status === 'pending' && <div className="step-number">{index + 1}</div>}
-                    {step.status === 'failed' && <XCircle size={20} />}
+                    {step.status === "completed" && <CheckCircle2 size={20} />}
+                    {step.status === "running" && (
+                      <Loader2 className="spin" size={20} />
+                    )}
+                    {step.status === "pending" && (
+                      <div className="step-number">{index + 1}</div>
+                    )}
+                    {step.status === "failed" && <XCircle size={20} />}
                   </div>
                   <div className="step-content">
                     <div className="step-header">
                       <span className="step-title">{step.title}</span>
                       {step.timestamp && (
                         <span className="step-time">
-                          {step.timestamp.toLocaleTimeString('fa-IR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            second: '2-digit',
+                          {step.timestamp.toLocaleTimeString("fa-IR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
                           })}
                         </span>
                       )}
                     </div>
                     <p className="step-description">{step.description}</p>
-                    {step.result && <p className="step-result">{step.result}</p>}
+                    {step.result && (
+                      <p className="step-result">{step.result}</p>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Final Result */}
-            {verification.status === 'completed' && verification.verdict && (
+            {verification.status === "completed" && verification.verdict && (
               <div className="final-result">
                 <div
                   className="verdict-card"
-                  style={{ borderColor: verdictConfig[verification.verdict].color }}
+                  style={{
+                    borderColor: verdictConfig[verification.verdict].color,
+                  }}
                 >
                   <div
                     className="verdict-icon"
-                    style={{ background: verdictConfig[verification.verdict].color }}
+                    style={{
+                      background: verdictConfig[verification.verdict].color,
+                    }}
                   >
-                    {React.createElement(verdictConfig[verification.verdict].icon, { size: 32 })}
+                    {React.createElement(
+                      verdictConfig[verification.verdict].icon,
+                      { size: 32 }
+                    )}
                   </div>
                   <div className="verdict-info">
                     <span className="verdict-label">نتیجه صحت‌سنجی</span>
                     <span
                       className="verdict-value"
-                      style={{ color: verdictConfig[verification.verdict].color }}
+                      style={{
+                        color: verdictConfig[verification.verdict].color,
+                      }}
                     >
                       {verdictConfig[verification.verdict].label}
                     </span>
@@ -262,7 +326,9 @@ const VerificationPage: React.FC = () => {
                     <span className="score-label">امتیاز اعتبار</span>
                     <span
                       className="score-value"
-                      style={{ color: verdictConfig[verification.verdict].color }}
+                      style={{
+                        color: verdictConfig[verification.verdict].color,
+                      }}
                     >
                       {verification.finalScore}%
                     </span>

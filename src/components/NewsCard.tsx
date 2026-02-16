@@ -1,112 +1,252 @@
-import React, { useState } from 'react';
-import type { NewsItem } from '../types/news';
-import { Clock, Tag } from 'lucide-react';
-import KeywordModal from './KeywordModal';
-import { getUserEditForNews } from '../utils/userEdits';
+import React, { useState, useEffect } from "react";
+import type { NewsItem } from "../types/news";
+import {
+  Clock,
+  Tag,
+  MapPin,
+  TrendingUp,
+  Eye,
+  Bookmark,
+  Share2,
+} from "lucide-react";
+import KeywordModal from "./KeywordModal";
+import SourceIcon from "./SourceIcon";
+import "./NewsCard.css";
+import { getUserEditForNews } from "../utils/userEdits";
+import {
+  sentimentLabels,
+  sentimentColors,
+  sourceLabels,
+  toPersianNumber,
+} from "../utils/helpers";
+import {
+  addBookmark,
+  removeBookmark,
+  checkBookmark,
+} from "../services/bookmarkApi";
 
 interface NewsCardProps {
   news: NewsItem;
   onClick: () => void;
 }
 
-const alertLabels = {
-  breaking: 'فوری',
-  urgent: 'مهم',
-  important: 'قابل توجه',
-  normal: 'عادی',
-  low: 'کم‌اهمیت',
-};
-
-const alertColors = {
-  breaking: '#ef4444',
-  urgent: '#f97316',
-  important: '#eab308',
-  normal: '#22c55e',
-  low: '#6b7280',
-};
-
-const sourceLabels = {
-  twitter: 'توییتر',
-  telegram: 'تلگرام',
-  instagram: 'اینستاگرام',
-  facebook: 'فیسبوک',
-  news_agency: 'خبرگزاری',
-};
-
 function formatTimeAgo(date: Date): string {
   const now = new Date();
   const diff = now.getTime() - date.getTime();
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  if (hours < 1) return 'لحظاتی پیش';
-  if (hours < 24) return `${hours} ساعت پیش`;
+  const minutes = Math.floor(diff / (1000 * 60));
+  if (minutes < 1) return "همین الان";
+  if (minutes < 60) return `${toPersianNumber(minutes)} دقیقه پیش`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${toPersianNumber(hours)} ساعت پیش`;
   const days = Math.floor(hours / 24);
-  return `${days} روز پیش`;
+  return `${toPersianNumber(days)} روز پیش`;
 }
 
 const NewsCard: React.FC<NewsCardProps> = ({ news, onClick }) => {
   const [showKeywordModal, setShowKeywordModal] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [bookmarkLoading, setBookmarkLoading] = useState(false);
   const userEdit = getUserEditForNews(news.id);
   const hasKeywords = userEdit?.keywords && userEdit.keywords.length > 0;
+  const sentiment = userEdit?.sentiment || news.sentiment;
 
-  // Get alertCategory from userEdit or news
-  const alertCategory = userEdit?.alertCategory || news.alertCategory;
+  // Check if news is bookmarked on mount
+  useEffect(() => {
+    const checkBookmarkStatus = async () => {
+      try {
+        const result = await checkBookmark(news.id);
+        setIsBookmarked(result.isBookmarked);
+      } catch (error) {
+        // User not logged in or error - ignore
+      }
+    };
+    checkBookmarkStatus();
+  }, [news.id]);
 
   const handleTagClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowKeywordModal(true);
   };
 
+  const handleBookmark = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    if (bookmarkLoading) return;
+
+    setBookmarkLoading(true);
+    try {
+      console.log(
+        "Bookmark action:",
+        isBookmarked ? "remove" : "add",
+        "newsId:",
+        news.id,
+      );
+
+      if (isBookmarked) {
+        await removeBookmark(news.id);
+        console.log("Bookmark removed successfully");
+        setIsBookmarked(false);
+      } else {
+        const result = await addBookmark(news.id);
+        console.log("Bookmark added successfully:", result);
+        setIsBookmarked(true);
+      }
+    } catch (error: any) {
+      console.error("Bookmark error:", error);
+      if (error.message === "Not authenticated") {
+        alert("برای ذخیره اخبار باید وارد شوید");
+      } else {
+        alert("خطا در ذخیره خبر: " + error.message);
+      }
+    } finally {
+      setBookmarkLoading(false);
+    }
+  };
+
+  const handleShare = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Share logic
+  };
+
   return (
     <>
-      <div className="news-card" onClick={onClick}>
-        <div className="news-card-image">
+      <article
+        className={`pro-news-card ${isHovered ? "hovered" : ""}`}
+        onClick={onClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {/* Image Section */}
+        <div className="pro-card-image">
           <img src={news.image} alt={news.title} loading="lazy" />
-          {alertCategory && (
-            <span 
-              className="news-card-alert"
-              style={{ backgroundColor: alertColors[alertCategory] }}
+          <div className="pro-card-image-overlay" />
+
+          {/* Top Badges */}
+          <div className="pro-card-top-badges"></div>
+
+          {/* Quick Actions */}
+          <div className="pro-card-actions">
+            <button
+              className={`pro-action-btn ${hasKeywords ? "active" : ""}`}
+              onClick={handleTagClick}
+              title="کلیدواژه‌ها"
             >
-              {alertLabels[alertCategory]}
+              <Tag size={16} />
+              {hasKeywords && userEdit?.keywords && (
+                <span className="action-badge">
+                  {toPersianNumber(userEdit.keywords.length)}
+                </span>
+              )}
+            </button>
+            <button
+              className={`pro-action-btn ${isBookmarked ? "bookmarked" : ""} ${bookmarkLoading ? "loading" : ""}`}
+              onClick={handleBookmark}
+              title={isBookmarked ? "حذف از ذخیره‌ها" : "ذخیره"}
+              disabled={bookmarkLoading}
+            >
+              <Bookmark
+                size={16}
+                fill={isBookmarked ? "currentColor" : "none"}
+              />
+            </button>
+            <button
+              className="pro-action-btn"
+              onClick={handleShare}
+              title="اشتراک"
+            >
+              <Share2 size={16} />
+            </button>
+          </div>
+
+          {/* Source Badge */}
+          <div className="pro-source-badge">
+            <span className="source-icon">
+              <SourceIcon source={news.source} size={14} />
             </span>
-          )}
-          <button 
-            className={`news-card-tag-btn ${hasKeywords ? 'has-keywords' : ''}`}
-            onClick={handleTagClick}
-            title="کلیدواژه‌ها"
-          >
-            <Tag size={16} />
-            {hasKeywords && <span className="keyword-count">{userEdit.keywords.length}</span>}
-          </button>
+            <span>{sourceLabels[news.source]}</span>
+          </div>
         </div>
-        <div className="news-card-content">
-          <h3 className="news-card-title">{news.title}</h3>
-          <div className="news-card-channel">
-            <span className="channel-source">{sourceLabels[news.source]}</span>
+
+        {/* Content Section */}
+        <div className="pro-card-content">
+          {/* Sentiment & Topic Row */}
+          <div className="pro-card-meta-row">
+            {sentiment && (
+              <span
+                className="pro-sentiment-badge"
+                style={{
+                  backgroundColor: `${sentimentColors[sentiment]}20`,
+                  color: sentimentColors[sentiment],
+                  borderColor: sentimentColors[sentiment],
+                }}
+              >
+                <span
+                  className="sentiment-dot"
+                  style={{ backgroundColor: sentimentColors[sentiment] }}
+                />
+                {sentimentLabels[sentiment]}
+              </span>
+            )}
+            {news.location?.city && (
+              <span className="pro-location">
+                <MapPin size={12} />
+                {news.location.city}
+              </span>
+            )}
+          </div>
+
+          {/* Title */}
+          <h3 className="pro-card-title">{news.title}</h3>
+
+          {/* Channel */}
+          <div className="pro-card-channel">
             <span className="channel-name">{news.channel}</span>
           </div>
-          {hasKeywords && (
-            <div className="news-card-keywords">
-              {userEdit.keywords.slice(0, 3).map(kw => (
-                <span key={kw} className="card-keyword">{kw}</span>
+
+          {/* Keywords */}
+          {hasKeywords && userEdit?.keywords && (
+            <div className="pro-card-keywords">
+              {userEdit.keywords.slice(0, 2).map((kw) => (
+                <span key={kw} className="pro-keyword">
+                  #{kw}
+                </span>
               ))}
-              {userEdit.keywords.length > 3 && (
-                <span className="card-keyword-more">+{userEdit.keywords.length - 3}</span>
+              {userEdit.keywords.length > 2 && (
+                <span className="pro-keyword-more">
+                  +{toPersianNumber(userEdit.keywords.length - 2)}
+                </span>
               )}
             </div>
           )}
-          <div className="news-card-footer">
-            <span className="news-card-time">
+
+          {/* Footer Stats */}
+          <div className="pro-card-footer">
+            <div className="pro-card-stats">
+              <span className="pro-stat">
+                <TrendingUp size={14} />
+                {toPersianNumber(news.engagement)}
+              </span>
+              <span className="pro-stat">
+                <Eye size={14} />
+                {toPersianNumber(Math.floor(news.engagement * 2.5))}
+              </span>
+            </div>
+            <span className="pro-card-time">
               <Clock size={14} />
               {formatTimeAgo(news.timestamp)}
             </span>
           </div>
         </div>
-      </div>
+
+        {/* Hover Gradient */}
+        <div className="pro-card-hover-effect" />
+      </article>
 
       {showKeywordModal && (
-        <KeywordModal 
-          newsId={news.id} 
-          onClose={() => setShowKeywordModal(false)} 
+        <KeywordModal
+          newsId={news.id}
+          onClose={() => setShowKeywordModal(false)}
         />
       )}
     </>
