@@ -5,7 +5,10 @@ export type NewsSource =
   | "telegram"
   | "instagram"
   | "facebook"
-  | "news_agency";
+  | "news_agency"
+  | "rss"
+  | "website"
+  | "web";
 
 export type NewsTopic =
   | "politics"
@@ -17,6 +20,8 @@ export type NewsTopic =
   | "culture"
   | "accident"
   | "social";
+
+export type NewsStatus = "pending" | "processing" | "analyzed" | "failed";
 
 export type AlertSeverity = "critical" | "high" | "medium" | "low";
 
@@ -67,6 +72,10 @@ export interface NewsItem {
   metadata?: Record<string, any>;
   isVerified: boolean;
   matchReason?: string;
+  status: NewsStatus;
+  analysisAttempts: number;
+  lastError?: string;
+  analyzedAt?: Date;
 }
 
 export interface Rule {
@@ -78,7 +87,7 @@ export interface Rule {
   topics: NewsTopic[];
   sentimentFilter: Sentiment[];
   locationFilter?: {
-    type: "polygon";
+    type: "polygon" | "Polygon";
     coordinates: number[][][];
   };
   isActive: boolean;
@@ -152,7 +161,7 @@ export interface NewsVerification {
 export interface CrawlSource {
   id: string;
   name: string;
-  type: "telegram" | "rss" | "twitter";
+  type: "telegram" | "rss" | "twitter" | "website" | "web";
   url?: string;
   channelId?: string;
   isActive: boolean;
@@ -190,6 +199,7 @@ export interface NewsFilters {
   sentiment?: Sentiment[];
   source?: NewsSource[];
   topic?: NewsTopic[];
+  status?: NewsStatus[];
   searchQuery?: string;
   dateRange?: {
     start: Date;

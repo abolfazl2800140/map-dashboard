@@ -2,7 +2,7 @@ import axios from "axios";
 import { logger } from "../utils/logger.js";
 import { NewsService } from "./newsService.js";
 import { getSocketService } from "./socketService.js";
-import { NewsItem } from "../types/index.js";
+import { NewsItem, NewsSource } from "../types/index.js";
 
 interface CrawlResult {
   title: string;
@@ -232,25 +232,15 @@ export class WebCrawler {
   async crawlAndSaveNews(
     url: string,
     sourceName: string,
-    sourceType: string = "website",
+    sourceType: NewsSource = "website",
   ): Promise<number> {
     try {
       const articles = await this.crawlWebsite(url, sourceName);
       let savedCount = 0;
+      const savedNewsIds: string[] = [];
 
       for (const article of articles) {
         try {
-          // Analyze sentiment
-          const sentimentResult = await this.newsService.analyzeSentiment(
-            article.description,
-          );
-
-          // Classify topic
-          const topic = await this.classifyTopic(article.description);
-
-          // Extract keywords
-          const keywords = this.extractKeywords(article.description);
-
           // Create news item
           const newsData: Partial<NewsItem> = {
             title: article.title,
@@ -259,22 +249,21 @@ export class WebCrawler {
             source: sourceType,
             channel: sourceName,
             originalId: article.url,
-            sentiment: sentimentResult.sentiment,
-            topic: topic as any,
+            sentiment: "neutral",
+            topic: "social", // Default topic
             imageUrl: article.imageUrl,
-            sourceUrl: article.url, // لینک اصلی مقاله
+            sourceUrl: article.url,
             publishedAt: article.publishedAt || new Date(),
-            keywords,
+            keywords: [],
             metadata: {
               crawledUrl: url,
               articleUrl: article.url,
-              sentimentScore: sentimentResult.score,
-              sentimentConfidence: sentimentResult.confidence,
             },
           };
 
           // Save to database
           const news = await this.newsService.createNews(newsData);
+          savedNewsIds.push(news.id);
 
           // Broadcast to connected clients
           try {
@@ -296,6 +285,20 @@ export class WebCrawler {
             title: article.title,
             error: error.message,
           });
+        }
+      }
+
+      // تحلیل همه اخبار جدید یکجا
+      if (savedNewsIds.length > 0) {
+        try {
+          const analysisService = (await import("./analysisService.js"))
+            .default;
+          await analysisService.analyzeAndSaveNews(savedNewsIds);
+          logger.info("News analysis completed for web crawl", {
+            count: savedNewsIds.length,
+          });
+        } catch (error) {
+          logger.error("Failed to analyze news from web crawl", { error });
         }
       }
 

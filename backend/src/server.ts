@@ -12,6 +12,7 @@ import { rateLimiter } from "./middleware/rateLimiter.js";
 import { setupSocketIO } from "./services/socketService.js";
 
 // Import routes
+import healthRoutes from "./routes/health.js";
 import newsRoutes from "./routes/news.js";
 import rulesRoutes from "./routes/rules.js";
 import alertsRoutes from "./routes/alerts.js";
@@ -22,6 +23,7 @@ import reportsRoutes from "./routes/reports.js";
 import authRoutes from "./routes/auth.js";
 import bookmarksRoutes from "./routes/bookmarks.js";
 import topicsRoutes from "./routes/topics.js";
+import imageProxyRoutes from "./routes/imageProxy.js";
 
 const app = express();
 const server = createServer(app);
@@ -59,6 +61,7 @@ app.get("/health", (req, res) => {
 });
 
 // API Routes
+app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/news", newsRoutes);
 app.use("/api/rules", rulesRoutes);
@@ -69,6 +72,10 @@ app.use("/api/crawl", crawlRoutes);
 app.use("/api/reports", reportsRoutes);
 app.use("/api/bookmarks", bookmarksRoutes);
 app.use("/api/topics", topicsRoutes);
+app.use("/api/images", imageProxyRoutes);
+
+// Serve static files (cached images)
+app.use("/images", express.static("public/images"));
 
 // Setup Socket.IO
 setupSocketIO(io);
@@ -100,6 +107,9 @@ async function startServer() {
 // Graceful shutdown
 process.on("SIGTERM", async () => {
   logger.info("SIGTERM received, shutting down gracefully");
+  const { imageDownloadService } =
+    await import("./services/imageDownloadService.js");
+  imageDownloadService.stop();
   server.close(() => {
     db.close();
     process.exit(0);
@@ -108,6 +118,9 @@ process.on("SIGTERM", async () => {
 
 process.on("SIGINT", async () => {
   logger.info("SIGINT received, shutting down gracefully");
+  const { imageDownloadService } =
+    await import("./services/imageDownloadService.js");
+  imageDownloadService.stop();
   server.close(() => {
     db.close();
     process.exit(0);

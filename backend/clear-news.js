@@ -15,15 +15,13 @@ async function clearNews() {
     await client.connect();
     console.log("✅ Connected to database");
 
+    // Delete related records first (to avoid foreign key constraint errors)
+    const deleteEdits = await client.query("DELETE FROM user_news_edits");
+    console.log(`✅ Deleted ${deleteEdits.rowCount} user edits`);
+
     // Delete all news
     const deleteResult = await client.query("DELETE FROM news");
     console.log(`✅ Deleted ${deleteResult.rowCount} news items`);
-
-    // Reset crawl sources last_crawled_at
-    const resetResult = await client.query(
-      "UPDATE crawl_sources SET last_crawled_at = NULL",
-    );
-    console.log(`✅ Reset ${resetResult.rowCount} crawl sources`);
 
     await client.end();
     console.log("✅ Cleanup complete!");

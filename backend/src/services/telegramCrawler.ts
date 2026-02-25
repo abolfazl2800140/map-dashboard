@@ -115,12 +115,6 @@ export class TelegramCrawler {
         imageUrl = await this.getFileUrl(photo.file_id);
       }
 
-      // Analyze sentiment
-      const sentimentResult = await this.newsService.analyzeSentiment(text);
-
-      // Extract location (basic implementation)
-      const location = await this.extractLocation(text);
-
       // Create news item
       const newsData: Partial<NewsItem> = {
         title: this.extractTitle(text),
@@ -128,27 +122,33 @@ export class TelegramCrawler {
         source: "telegram",
         channel: chat.username ? `@${chat.username}` : chat.title || "Unknown",
         originalId: message.message_id.toString(),
-        sentiment: sentimentResult.sentiment,
-        topic: (await this.classifyTopic(text)) as any,
+        sentiment: "neutral",
+        topic: "social", // Default topic
         imageUrl,
         sourceUrl: chat.username
           ? `https://t.me/${chat.username}/${message.message_id}`
-          : undefined, // لینک پست تلگرام
-        location,
+          : undefined,
+        location: undefined,
         publishedAt: new Date(message.date * 1000),
         engagementScore: this.calculateEngagementScore(message),
-        keywords: this.extractKeywords(text),
+        keywords: [],
         metadata: {
           chatId: chat.id,
           chatType: chat.type,
           messageId: message.message_id,
-          sentimentScore: sentimentResult.score,
-          sentimentConfidence: sentimentResult.confidence,
         },
       };
 
       // Save to database
       const news = await this.newsService.createNews(newsData);
+
+      // اضافه کردن به صف تحلیل
+      try {
+        const batchAnalyzer = (await import("./newsBatchAnalyzer.js")).default;
+        batchAnalyzer.addNews(news.id);
+      } catch (error) {
+        logger.error("Failed to add news to analysis queue", { error });
+      }
 
       // Broadcast to connected clients
       try {

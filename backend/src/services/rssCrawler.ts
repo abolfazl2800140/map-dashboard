@@ -1,71 +1,153 @@
-import Parser from "rss-parser";
+import axios from "axios";
+import { parseStringPromise } from "xml2js";
+import https from "https";
 import { logger } from "../utils/logger.js";
 import { NewsService } from "./newsService.js";
 import { getSocketService } from "./socketService.js";
 import { NewsItem } from "../types/index.js";
 
-interface RSSItem {
-  title?: string;
-  link?: string;
-  pubDate?: string;
-  content?: string;
-  contentSnippet?: string;
-  guid?: string;
-  categories?: string[];
-  creator?: string;
-  enclosure?: {
-    url: string;
-    type: string;
-  };
-}
-
 export class RSSCrawler {
-  private parser: Parser;
   private newsService: NewsService;
+  private httpsAgent: https.Agent;
 
   constructor() {
-    this.parser = new Parser({
-      customFields: {
-        item: [
-          ["media:content", "mediaContent"],
-          ["media:thumbnail", "mediaThumbnail"],
-          ["description", "description"],
-          ["content:encoded", "contentEncoded"],
-        ],
-      },
-    });
     this.newsService = new NewsService();
+    this.httpsAgent = new https.Agent({
+      rejectUnauthorized: false, // Ignore SSL certificate errors
+    });
   }
 
   async crawlRSSFeed(feedUrl: string, sourceName: string): Promise<number> {
     try {
       logger.info("Starting RSS crawl", { feedUrl, sourceName });
 
-      const feed = await this.parser.parseURL(feedUrl);
+      // Fetch RSS feed with retry logic
+      let xmlData: string;
+      let retryCount = 0;
+      const maxRetries = 3;
+
+      while (retryCount <= maxRetries) {
+        try {
+          const response = await axios.get(feedUrl, {
+            timeout: 30000,
+            headers: {
+              "User-Agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+              Accept: "application/rss+xml, application/xml, text/xml, */*",
+              "Accept-Encoding": "gzip, deflate",
+              "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7",
+            },
+            httpsAgent: this.httpsAgent,
+            responseType: "text",
+          });
+
+          xmlData = response.data;
+          break;
+        } catch (error: any) {
+          retryCount++;
+          if (retryCount > maxRetries) {
+            throw error;
+          }
+          logger.warn(`RSS crawl retry ${retryCount}/${maxRetries}`, {
+            feedUrl,
+            error: error.message,
+          });
+          await new Promise((resolve) =>
+            setTimeout(resolve, 2000 * retryCount),
+          );
+        }
+      }
+
+      if (!xmlData!) {
+        throw new Error("Failed to fetch RSS feed after retries");
+      }
+
+      // Parse XML
+      const parsedData = await parseStringPromise(xmlData, {
+        trim: true,
+        normalize: true,
+        normalizeTags: true,
+        explicitArray: false,
+        mergeAttrs: true,
+      });
+
+      // Extract items from RSS structure
+      const items = this.extractItems(parsedData);
+
+      if (!items || items.length === 0) {
+        logger.warn("No items found in RSS feed", { feedUrl });
+        return 0;
+      }
+
       let savedCount = 0;
 
-      for (const item of feed.items) {
+      // Process each item and save immediately
+      for (const item of items) {
         try {
-          const newsItem = await this.processRSSItem(
-            item as RSSItem,
+          const newsData = await this.prepareNewsData(
+            item,
             sourceName,
             feedUrl,
           );
 
-          if (newsItem) {
+          if (newsData) {
+            // Save raw news with status = 'pending'
+            const news = await this.newsService.createNews({
+              ...newsData,
+              status: "pending",
+              sentiment: "neutral",
+              topic: "social",
+              keywords: [],
+            });
+
             savedCount++;
+
+            // Broadcast to connected clients
+            try {
+              const socketService = getSocketService();
+              socketService.broadcastNews(news);
+            } catch (error) {
+              logger.warn("Could not broadcast news via socket", error);
+            }
+
+            logger.info("Created raw news from RSS feed", {
+              newsId: news.id,
+              source: sourceName,
+              title: news.title,
+              status: news.status,
+            });
+
+            // Push to analysis queue
+            try {
+              const { analysisQueue } =
+                await import("../queue/analysis.queue.js");
+              await analysisQueue.addJob(news.id);
+              logger.info("News added to analysis queue", { newsId: news.id });
+            } catch (queueError: any) {
+              logger.error("Failed to add news to analysis queue", {
+                newsId: news.id,
+                error: queueError.message,
+              });
+            }
           }
         } catch (error: any) {
-          logger.error("Error processing RSS item", {
-            title: item.title,
-            error: error.message,
-          });
+          // Check if it's a duplicate error
+          if (error.code === "23505") {
+            logger.debug("Duplicate news item, skipping", {
+              title: item.title,
+            });
+          } else {
+            logger.error("Error processing RSS item", {
+              title: item.title,
+              error: error.message,
+            });
+          }
         }
       }
 
       logger.info("RSS crawl completed", {
         feedUrl,
-        totalItems: feed.items.length,
+        totalItems: items.length,
         savedCount,
       });
 
@@ -74,112 +156,134 @@ export class RSSCrawler {
       logger.error("RSS crawl failed", {
         feedUrl,
         error: error.message,
+        code: error.code,
       });
       throw error;
     }
   }
 
-  private async processRSSItem(
-    item: RSSItem,
+  private extractItems(parsedData: any): any[] {
+    // Try different RSS structures
+    if (parsedData.rss?.channel?.item) {
+      const items = parsedData.rss.channel.item;
+      return Array.isArray(items) ? items : [items];
+    }
+
+    if (parsedData.feed?.entry) {
+      // Atom feed
+      const entries = parsedData.feed.entry;
+      return Array.isArray(entries) ? entries : [entries];
+    }
+
+    if (parsedData["rdf:rdf"]?.item) {
+      // RSS 1.0
+      const items = parsedData["rdf:rdf"].item;
+      return Array.isArray(items) ? items : [items];
+    }
+
+    return [];
+  }
+
+  private async prepareNewsData(
+    item: any,
     sourceName: string,
     feedUrl: string,
-  ): Promise<NewsItem | null> {
+  ): Promise<any | null> {
     try {
-      // Extract title
-      const title = item.title?.trim();
+      // Extract title (handle different formats)
+      const title = (item.title?._ || item.title || "").trim();
       if (!title || title.length < 10) {
         return null;
       }
 
       // Extract description/content
       const description = this.stripHtml(
-        item.contentSnippet || item.content || item.title || "",
+        item.description?._ ||
+          item.description ||
+          item["content:encoded"]?._ ||
+          item["content:encoded"] ||
+          item.summary?._ ||
+          item.summary ||
+          title,
       );
 
       if (description.length < 10) {
         return null;
       }
 
+      // Extract link
+      const link = item.link?._ || item.link || item.guid?._ || item.guid;
+
       // Extract image URL
       let imageUrl: string | undefined;
       if (item.enclosure?.url) {
         imageUrl = item.enclosure.url;
-      } else if ((item as any).mediaContent?.$?.url) {
-        imageUrl = (item as any).mediaContent.$.url;
-      } else if ((item as any).mediaThumbnail?.$?.url) {
-        imageUrl = (item as any).mediaThumbnail.$.url;
+      } else if (item["media:content"]?.url) {
+        imageUrl = item["media:content"].url;
+      } else if (item["media:thumbnail"]?.url) {
+        imageUrl = item["media:thumbnail"].url;
       }
 
       // Extract published date
-      const publishedAt = item.pubDate ? new Date(item.pubDate) : new Date();
+      const pubDateStr =
+        item.pubdate || item.pubDate || item.published || item.updated;
+      const publishedAt = pubDateStr ? new Date(pubDateStr) : new Date();
 
-      // Analyze sentiment
-      const sentimentResult =
-        await this.newsService.analyzeSentiment(description);
+      // Extract categories
+      let categories: string[] = [];
+      if (item.category) {
+        if (Array.isArray(item.category)) {
+          categories = item.category.map((c: any) =>
+            typeof c === "string" ? c : c._ || c,
+          );
+        } else {
+          categories = [
+            typeof item.category === "string"
+              ? item.category
+              : item.category._ || item.category,
+          ];
+        }
+      }
 
-      // Classify topic
-      const topic = await this.classifyTopic(description, item.categories);
-
-      // Extract keywords
-      const keywords = this.extractKeywords(description, item.categories);
-
-      // Create news item
-      const newsData: Partial<NewsItem> = {
-        title,
-        description,
-        content: item.content,
-        source: "rss",
-        channel: sourceName,
-        originalId: item.guid || item.link,
-        sentiment: sentimentResult.sentiment,
-        topic: topic as any,
-        imageUrl,
-        sourceUrl: item.link, // لینک اصلی خبر
-        publishedAt,
-        keywords,
-        metadata: {
-          feedUrl,
-          articleUrl: item.link,
-          author: item.creator,
-          categories: item.categories,
-          sentimentScore: sentimentResult.score,
-          sentimentConfidence: sentimentResult.confidence,
-        },
-      };
+      const originalId = item.guid?._ || item.guid || link;
 
       // Check if news already exists
       const existingNews = await this.newsService.getNewsByOriginalId(
-        newsData.originalId!,
-        newsData.source!,
+        originalId,
+        "rss",
       );
 
       if (existingNews) {
         logger.debug("News already exists, skipping", {
-          originalId: newsData.originalId,
+          originalId,
         });
         return null;
       }
 
-      // Save to database
-      const news = await this.newsService.createNews(newsData);
+      // Prepare full content
+      const fullContent =
+        item["content:encoded"] || item.content || description;
+      const content = this.stripHtml(fullContent);
 
-      // Broadcast to connected clients
-      try {
-        const socketService = getSocketService();
-        socketService.broadcastNews(news);
-      } catch (error) {
-        logger.warn("Could not broadcast news via socket", error);
-      }
-
-      logger.info("Created news from RSS feed", {
-        newsId: news.id,
-        source: sourceName,
-        title: news.title,
-      });
-
-      return news;
+      return {
+        title,
+        description,
+        content,
+        source: "rss",
+        channel: sourceName,
+        originalId,
+        imageUrl,
+        sourceUrl: link,
+        publishedAt,
+        metadata: {
+          feedUrl,
+          articleUrl: link,
+          author: item.creator || item.author,
+          categories,
+        },
+      };
     } catch (error) {
-      logger.error("Error processing RSS item", error);
+      logger.error("Error preparing RSS item", error);
       return null;
     }
   }
@@ -195,170 +299,5 @@ export class RSSCrawler {
       .replace(/&#39;/g, "'")
       .replace(/\s+/g, " ")
       .trim();
-  }
-
-  private async classifyTopic(
-    text: string,
-    categories?: string[],
-  ): Promise<string> {
-    // First check RSS categories
-    if (categories && categories.length > 0) {
-      const categoryMap: Record<string, string> = {
-        politics: "politics",
-        سیاسی: "politics",
-        economy: "economy",
-        اقتصاد: "economy",
-        sports: "sports",
-        ورزش: "sports",
-        health: "health",
-        بهداشت: "health",
-        technology: "technology",
-        فناوری: "technology",
-        science: "science",
-        علم: "science",
-        culture: "culture",
-        فرهنگ: "culture",
-      };
-
-      for (const category of categories) {
-        // اطمینان از اینکه category یک string است
-        if (typeof category === "string") {
-          const lowerCategory = category.toLowerCase();
-          for (const [key, value] of Object.entries(categoryMap)) {
-            if (lowerCategory.includes(key)) {
-              return value;
-            }
-          }
-        }
-      }
-    }
-
-    // Fallback to keyword-based classification
-    const topicKeywords = {
-      politics: [
-        "سیاسی",
-        "دولت",
-        "وزیر",
-        "مجلس",
-        "انتخابات",
-        "political",
-        "government",
-        "minister",
-      ],
-      economy: [
-        "اقتصاد",
-        "بازار",
-        "قیمت",
-        "تورم",
-        "ارز",
-        "economy",
-        "market",
-        "price",
-        "inflation",
-      ],
-      sports: [
-        "ورزش",
-        "فوتبال",
-        "بازی",
-        "تیم",
-        "sports",
-        "football",
-        "game",
-        "team",
-      ],
-      health: [
-        "بهداشت",
-        "درمان",
-        "بیمارستان",
-        "پزشک",
-        "health",
-        "medical",
-        "hospital",
-        "doctor",
-      ],
-      technology: [
-        "فناوری",
-        "تکنولوژی",
-        "نرم‌افزار",
-        "technology",
-        "software",
-        "digital",
-      ],
-      accident: [
-        "حادثه",
-        "تصادف",
-        "آتش‌سوزی",
-        "زلزله",
-        "accident",
-        "crash",
-        "fire",
-        "earthquake",
-      ],
-      social: ["اجتماعی", "فرهنگ", "جامعه", "social", "culture", "society"],
-    };
-
-    const lowerText = text.toLowerCase();
-
-    for (const [topic, keywords] of Object.entries(topicKeywords)) {
-      for (const keyword of keywords) {
-        if (lowerText.includes(keyword.toLowerCase())) {
-          return topic;
-        }
-      }
-    }
-
-    return "social";
-  }
-
-  private extractKeywords(text: string, categories?: string[]): string[] {
-    const keywords: string[] = [];
-
-    // Add categories as keywords
-    if (categories) {
-      keywords.push(...categories.slice(0, 3));
-    }
-
-    // Extract from text
-    const words = text
-      .toLowerCase()
-      .replace(/[^\w\s\u0600-\u06FF]/g, " ")
-      .split(/\s+/)
-      .filter((word) => word.length > 2);
-
-    const stopWords = new Set([
-      "در",
-      "به",
-      "از",
-      "که",
-      "این",
-      "آن",
-      "با",
-      "برای",
-      "تا",
-      "و",
-      "یا",
-      "the",
-      "a",
-      "an",
-      "and",
-      "or",
-      "but",
-      "in",
-      "on",
-      "at",
-      "to",
-      "for",
-      "of",
-      "with",
-      "by",
-    ]);
-
-    const textKeywords = words
-      .filter((word) => !stopWords.has(word))
-      .slice(0, 7);
-
-    keywords.push(...textKeywords);
-
-    return keywords.slice(0, 10);
   }
 }

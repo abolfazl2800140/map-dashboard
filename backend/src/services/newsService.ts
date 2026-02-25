@@ -10,10 +10,11 @@ export class NewsService {
     let query = `
       SELECT 
         id, title, description, content, source, channel, original_id,
-        sentiment, topic, image_url, source_url,
+        sentiment, topic, image_url, cached_image_url, source_url,
         location_lng as lng, location_lat as lat,
         location_name, location_city, location_country,
-        published_at, crawled_at, engagement_score, keywords, metadata, is_verified
+        published_at, crawled_at, engagement_score, keywords, metadata, is_verified,
+        status, analysis_attempts, last_error, analyzed_at
       FROM news 
       WHERE 1=1
     `;
@@ -37,6 +38,12 @@ export class NewsService {
     if (filters.topic && filters.topic.length > 0) {
       query += ` AND topic = ANY($${paramIndex})`;
       params.push(filters.topic);
+      paramIndex++;
+    }
+
+    if (filters.status && filters.status.length > 0) {
+      query += ` AND status = ANY($${paramIndex})`;
+      params.push(filters.status);
       paramIndex++;
     }
 
@@ -107,7 +114,8 @@ export class NewsService {
         sentiment, topic, image_url, source_url,
         location_lng as lng, location_lat as lat,
         location_name, location_city, location_country,
-        published_at, crawled_at, engagement_score, keywords, metadata, is_verified
+        published_at, crawled_at, engagement_score, keywords, metadata, is_verified,
+        status, analysis_attempts, last_error, analyzed_at
       FROM news 
       WHERE id = $1
     `;
@@ -131,7 +139,8 @@ export class NewsService {
         sentiment, topic, image_url, source_url,
         location_lng as lng, location_lat as lat,
         location_name, location_city, location_country,
-        published_at, crawled_at, engagement_score, keywords, metadata, is_verified
+        published_at, crawled_at, engagement_score, keywords, metadata, is_verified,
+        status, analysis_attempts, last_error, analyzed_at
       FROM news 
       WHERE original_id = $1 AND source = $2
       LIMIT 1
@@ -218,15 +227,16 @@ export class NewsService {
         title, description, content, source, channel, original_id,
         sentiment, topic, image_url, source_url, location_lng, location_lat, location_name, 
         location_city, location_country, published_at, engagement_score, 
-        keywords, metadata
+        keywords, metadata, status, analysis_attempts
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
       ) RETURNING 
         id, title, description, content, source, channel, original_id,
         sentiment, topic, image_url, source_url,
         location_lng as lng, location_lat as lat,
         location_name, location_city, location_country,
-        published_at, crawled_at, engagement_score, keywords, metadata, is_verified
+        published_at, crawled_at, engagement_score, keywords, metadata, is_verified,
+        status, analysis_attempts, last_error, analyzed_at
     `;
 
     const params = [
@@ -236,8 +246,8 @@ export class NewsService {
       newsData.source,
       newsData.channel,
       newsData.originalId,
-      newsData.sentiment,
-      newsData.topic,
+      newsData.sentiment || "neutral",
+      newsData.topic || "social",
       newsData.imageUrl,
       newsData.sourceUrl,
       newsData.location?.lng,
@@ -249,6 +259,8 @@ export class NewsService {
       newsData.engagementScore || 0,
       newsData.keywords || [],
       JSON.stringify(newsData.metadata || {}),
+      newsData.status || "pending",
+      newsData.analysisAttempts || 0,
     ];
 
     const result = await db.query(query, params);
@@ -404,6 +416,34 @@ export class NewsService {
     };
   }
 
+  async getNewsStatusStats() {
+    const query = `
+      SELECT 
+        status,
+        COUNT(*) as count
+      FROM news
+      GROUP BY status
+    `;
+
+    const result = await db.query(query);
+
+    const stats = {
+      total: 0,
+      analyzed: 0,
+      pending: 0,
+      processing: 0,
+      failed: 0,
+    };
+
+    result.rows.forEach((row) => {
+      const count = parseInt(row.count);
+      stats.total += count;
+      stats[row.status as keyof typeof stats] = count;
+    });
+
+    return stats;
+  }
+
   private mapRowToNewsItem(row: any): NewsItem {
     return {
       id: row.id,
@@ -433,6 +473,10 @@ export class NewsService {
       keywords: row.keywords || [],
       metadata: row.metadata || {},
       isVerified: row.is_verified || false,
+      status: row.status || "pending",
+      analysisAttempts: row.analysis_attempts || 0,
+      lastError: row.last_error,
+      analyzedAt: row.analyzed_at ? new Date(row.analyzed_at) : undefined,
     };
   }
 }

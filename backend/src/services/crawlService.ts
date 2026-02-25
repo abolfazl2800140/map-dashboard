@@ -189,11 +189,12 @@ export class CrawlService {
         await this.telegramCrawler.startPolling();
       }
 
-      // Schedule all active crawl sources
+      // Get all active sources
       const sources = await this.getCrawlSources();
-      for (const source of sources.filter((s) => s.isActive)) {
-        this.scheduleCrawlSource(source);
-      }
+      const activeSources = sources.filter((s) => s.isActive);
+
+      // Schedule batch crawling for all sources together
+      this.scheduleBatchCrawl(activeSources);
 
       this.isRunning = true;
       logger.info("Crawling started successfully");
@@ -290,6 +291,58 @@ export class CrawlService {
     }
 
     return this.mapRowToCrawlSource(result.rows[0]);
+  }
+
+  private scheduleBatchCrawl(sources: CrawlSource[]) {
+    if (sources.length === 0) return;
+
+    // استفاده از کمترین interval از بین همه sources
+    const minInterval = Math.min(...sources.map((s) => s.crawlIntervalMinutes));
+    const intervalMs = minInterval * 60 * 1000;
+
+    // اجرای فوری برای اولین بار
+    this.crawlAllSources(sources).catch((error) => {
+      logger.error("Initial batch crawl failed", { error });
+    });
+
+    // زمان‌بندی crawl دوره‌ای
+    const interval = setInterval(async () => {
+      try {
+        await this.crawlAllSources(sources);
+      } catch (error) {
+        logger.error("Scheduled batch crawl failed", { error });
+      }
+    }, intervalMs);
+
+    // ذخیره interval با یک کلید مشترک
+    this.crawlIntervals.set("batch-crawl", interval);
+
+    logger.info("Batch crawl scheduled", {
+      sourcesCount: sources.length,
+      intervalMinutes: minInterval,
+    });
+  }
+
+  private async crawlAllSources(sources: CrawlSource[]): Promise<void> {
+    logger.info("Starting batch crawl for all sources", {
+      count: sources.length,
+    });
+
+    // همه sources را همزمان crawl می‌کنیم
+    const crawlPromises = sources.map((source) =>
+      this.crawlSource(source).catch((error) => {
+        logger.error("Crawl failed for source", {
+          sourceId: source.id,
+          name: source.name,
+          error,
+        });
+        return null;
+      }),
+    );
+
+    await Promise.all(crawlPromises);
+
+    logger.info("Batch crawl completed for all sources");
   }
 
   private scheduleCrawlSource(source: CrawlSource) {

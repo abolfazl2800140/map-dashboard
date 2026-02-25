@@ -21,6 +21,9 @@ router.get(
       topic: req.query.topic
         ? ((req.query.topic as string).split(",") as any)
         : undefined,
+      status: req.query.status
+        ? ((req.query.status as string).split(",") as any)
+        : undefined,
       searchQuery: req.query.search as string,
       dateRange:
         req.query.startDate && req.query.endDate
@@ -186,33 +189,24 @@ router.delete(
   }),
 );
 
-// Get sentiment analysis for text
-router.post(
-  "/analyze-sentiment",
-  asyncHandler(async (req, res) => {
-    const { text } = req.body;
-
-    if (!text) {
-      return res.status(400).json({
-        success: false,
-        error: "Text is required",
-      });
-    }
-
-    const sentiment = await newsService.analyzeSentiment(text);
-
-    res.json({
-      success: true,
-      data: sentiment,
-    });
-  }),
-);
-
 // Get news statistics
 router.get(
   "/stats/overview",
   asyncHandler(async (req, res) => {
     const stats = await newsService.getNewsStats();
+
+    res.json({
+      success: true,
+      data: stats,
+    });
+  }),
+);
+
+// Get news status statistics
+router.get(
+  "/stats/status",
+  asyncHandler(async (req, res) => {
+    const stats = await newsService.getNewsStatusStats();
 
     res.json({
       success: true,
@@ -249,3 +243,37 @@ router.get(
 );
 
 export default router;
+
+// Get analysis queue status
+router.get(
+  "/analysis/status",
+  asyncHandler(async (req, res) => {
+    const newsBatchAnalyzer = (await import("../services/newsBatchAnalyzer.js"))
+      .default;
+
+    res.json({
+      success: true,
+      data: {
+        queueSize: newsBatchAnalyzer.getQueueSize(),
+        message: `${newsBatchAnalyzer.getQueueSize()} news items waiting for analysis`,
+      },
+    });
+  }),
+);
+
+// Trigger immediate analysis (protected)
+router.post(
+  "/analysis/trigger",
+  authenticateToken,
+  asyncHandler(async (req, res) => {
+    const newsBatchAnalyzer = (await import("../services/newsBatchAnalyzer.js"))
+      .default;
+
+    await newsBatchAnalyzer.processImmediately();
+
+    res.json({
+      success: true,
+      message: "Analysis triggered successfully",
+    });
+  }),
+);

@@ -208,4 +208,76 @@ export class ReportsService {
       throw error;
     }
   }
+
+  async getDashboardData(timeRange: string) {
+    return this.getReportsData({ timeRange: timeRange as any });
+  }
+
+  async getSentimentReport(timeRange: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+    return {
+      stats: data.sentimentStats,
+      trend: data.sentimentTrend,
+    };
+  }
+
+  async getGeographicReport(timeRange: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+    return {
+      locations: data.locationStats,
+    };
+  }
+
+  async getSourceReport(timeRange: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+    return {
+      sources: data.sourceStats,
+    };
+  }
+
+  async getTopicReport(timeRange: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+    return {
+      topics: data.topicStats,
+    };
+  }
+
+  async getAlertsReport(timeRange: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+    return {
+      byType: data.alertsByType,
+      bySeverity: data.alertsBySeverity,
+    };
+  }
+
+  async exportReport(format: string, timeRange: string, reportType: string) {
+    const data = await this.getReportsData({ timeRange: timeRange as any });
+
+    // Simple CSV export
+    if (format === "csv") {
+      let csv = "";
+
+      if (reportType === "sentiment") {
+        csv = "Sentiment,Count\n";
+        data.sentimentStats.forEach((item) => {
+          csv += `${item.sentiment},${item.count}\n`;
+        });
+      } else if (reportType === "source") {
+        csv = "Source,Count\n";
+        data.sourceStats.forEach((item) => {
+          csv += `${item.source},${item.count}\n`;
+        });
+      } else if (reportType === "topic") {
+        csv = "Topic,Count\n";
+        data.topicStats.forEach((item) => {
+          csv += `${item.topic},${item.count}\n`;
+        });
+      }
+
+      return csv;
+    }
+
+    // JSON export
+    return JSON.stringify(data, null, 2);
+  }
 }
